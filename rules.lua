@@ -8,6 +8,24 @@ local RANKS = { worldboss = 'boss', rareelite = 'rareelite', rare = 'rare', elit
 local last_alert = {} -- upper case name -> GetTime()
 local by_name
 
+-- The original unitscan uses the same two globals for its zone list. Keep our own
+-- copy and leave its list alone, in case both addons are running.
+local fill_zone_list = unitscan_zone_targets
+local zone_list = {}
+
+function rules.load_zone()
+	local theirs = unitscan_zonetargets
+	fill_zone_list()
+	zone_list = unitscan_zonetargets or {}
+	unitscan_zonetargets = theirs
+end
+
+function rules.zone_names()
+	local names = {}
+	for name in pairs(zone_list) do tinsert(names, name) end
+	return names
+end
+
 -- Database entry of a mob: { type, level }, or nil.
 function rules.lookup(name)
 	if not by_name then
@@ -44,7 +62,7 @@ function rules.classify(mob)
 		if data and data[1] == 'boss' or hidden and kind and UnitLevel('player') >= unitscan.MAX_LEVEL then
 			kind = 'boss'
 		end
-		if not kind and unitscan_zonetargets and unitscan_zonetargets[mob.name] then kind = 'dangerous' end
+		if not kind and zone_list[mob.name] then kind = 'dangerous' end
 	end
 	if not kind and unitscan.settings.targets[strupper(mob.name)] then kind = 'custom' end
 	return kind, level
@@ -92,7 +110,7 @@ function rules.scan_names()
 	local zone = GetZoneText() or ''
 	local mobs = unitscan_mobdata and (unitscan_mobdata[zone] or unitscan_mobdata['The ' .. zone])
 	for name, data in pairs(mobs or {}) do add(name, data[1], data[2]) end
-	for name in pairs(unitscan_zonetargets or {}) do
+	for name in pairs(zone_list) do
 		local data = rules.lookup(name)
 		add(name, data and data[1] or 'dangerous', data and data[2])
 	end

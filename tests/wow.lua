@@ -148,11 +148,12 @@ function UnitLevel(unit) return get(unit).level end
 function UnitClassification(unit) return get(unit).rank or 'normal' end
 function UnitIsDead(unit) local u = get(unit); return flag(u and u.dead) end
 function UnitIsDeadOrGhost(unit) return UnitIsDead(unit) end
-function UnitCanAttack(unit) return flag(not get(unit).friendly) end
-function UnitIsPlayer(unit) return flag(get(unit).player) end
-function UnitPlayerControlled(unit) return flag(get(unit).player or get(unit).pet) end
+function UnitCanAttack(unit) local u = get(unit); return flag(u and not u.friendly) end
+function UnitIsPlayer(unit) local u = get(unit); return flag(u and u.player) end
+function UnitPlayerControlled(unit) local u = get(unit); return flag(u and (u.player or u.pet)) end
 function UnitAffectingCombat() return flag(wow.combat) end
 function IsInInstance() return flag(wow.instance) end
+function IsAddOnLoaded(name) return flag(wow.loaded == name) end
 function IsControlKeyDown() return nil end
 function GetZoneText() return wow.zone end
 function GetCVar(name) return name == 'realmName' and 'OctoWoW' or '1' end
@@ -191,7 +192,8 @@ function wow.start(options)
 		function GetNampowerVersion() return 4, 6, 2 end
 		function GetUnitGUID(unit) return get(unit) and guid_of(unit) end
 	end
-	UnitscanDB, unitscan_targets = options.db, options.old_targets
+	UnitscanDB = options.db
+	wow.loaded = options.loaded
 	wow.units.player.level = options.level or 60
 	for line in io.lines('unitscan-octo-hc-plus.toc') do
 		if string.find(line, '^[^#].*%.lua') then assert(loadfile(line))() end

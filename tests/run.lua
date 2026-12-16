@@ -162,9 +162,22 @@ test('unmuting or listing a mob that is already nearby alerts', function()
 	SlashCmdList.UNITSCAN('boar'); wow.run(1)
 	equal(wow.alerts(), 'Boar, Near')
 end)
-test('names from the original unitscan are kept', function()
-	start { old_targets = { ['OLD NAME'] = true } }
-	equal(unitscan.settings.targets['OLD NAME'], true)
+test('leaves the data of the original unitscan alone and warns about it', function()
+	local targets, zone = { ['OLD NAME'] = true }, { ['Their Mob'] = true }
+	unitscan_targets, unitscan_zonetargets = targets, zone
+	start { loaded = 'unitscan-turtle-hc' }
+	wow.fire('MINIMAP_ZONE_CHANGED'); wow.run(10)
+	equal(unitscan_targets, targets); equal(unitscan_zonetargets, zone)
+	equal(string.find(table.concat(wow.chat, ' '), 'also running') ~= nil, true)
+end)
+test('normal mobs on the zone list alert as dangerous', function()
+	start()
+	local name
+	for _, listed in ipairs(unitscan.rules.zone_names()) do
+		if not unitscan.rules.lookup(listed) then name = listed end
+	end
+	wow.spawn('0x1', { name = name, level = 55 }); wow.run(1)
+	equal(wow.alerts(), name)
 end)
 test('every page of the settings window opens and test alerts show', function()
 	start()

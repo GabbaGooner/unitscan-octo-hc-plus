@@ -5,6 +5,11 @@ frame:SetScript('OnEvent', function()
 	unitscan.load_settings()
 	unitscan.alert.load()
 	unitscan.detection.start()
+	for _, name in ipairs { 'unitscan', 'unitscan-vanilla', 'unitscan-turtle', 'unitscan-turtle-hc' } do
+		if IsAddOnLoaded(name) then
+			unitscan.print('The addon "' .. name .. '" is also running. Please turn it off: it keeps switching your target and uses the same chat commands.')
+		end
+	end
 end)
 
 local function print_names(title, names)
@@ -14,11 +19,10 @@ local function print_names(title, names)
 end
 
 local function list()
-	local own, zone = {}, {}
+	local own = {}
 	for name in pairs(unitscan.settings.targets) do tinsert(own, name) end
-	for name in pairs(unitscan_zonetargets or {}) do tinsert(zone, name) end
 	print_names('Your own list:', own)
-	print_names('Dangerous mobs in this zone, besides all elites, rares and bosses:', zone)
+	print_names('Dangerous mobs in this zone, besides all elites, rares and bosses:', unitscan.rules.zone_names())
 	unitscan.print('Type /unitscan config for settings, /unitscan ignored for muted mobs.')
 end
 

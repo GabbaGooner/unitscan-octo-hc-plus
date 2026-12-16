@@ -65,11 +65,6 @@ function unitscan.load_settings()
 	character = UnitName('player') .. ' - ' .. (GetCVar('realmName') or '')
 	UnitscanDB = fill(UnitscanDB or {}, { characters = {}, use_shared = {} })
 	select_profile()
-	-- Names added with the original unitscan.
-	for name in pairs(unitscan_targets or {}) do
-		unitscan.settings.targets[strupper(name)] = true
-	end
-	unitscan_targets = nil
 end
 
 function unitscan.uses_shared()

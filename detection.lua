@@ -171,7 +171,7 @@ frame:SetScript('OnEvent', function()
 	elseif event == 'STOP_AUTOREPEAT_SPELL' then shooting = false
 	elseif strfind(event, '_GUID$') then on_guid_event(arg1)
 	else
-		unitscan_zone_targets()
+		unitscan.rules.load_zone()
 		if running then detection.scan_soon() end
 	end
 end)
