@@ -1,0 +1,207 @@
+-- A small simulated 1.12 client, enough to run the addon outside the game.
+local wow = { now = 1000, clock = 1700000000, units = {}, chat = {}, sounds = {}, switches = 0, zone = 'Azshara' }
+
+-- Lua 5.0 names that newer versions dropped, and the globals the client adds.
+table.getn = function(t) return #t end
+math.mod = math.fmod
+unpack = table.unpack
+format, strfind, strlower, strupper = string.format, string.find, string.lower, string.upper
+tinsert, tremove, sort = table.insert, table.remove, table.sort
+date = os.date
+getglobal = function(name) return _G[name] end
+LIGHTYELLOW_FONT_COLOR_CODE = ''
+UNKNOWNOBJECT, UKNOWNBEING = 'Unknown', 'Unknown Being'
+UISpecialFrames, SlashCmdList = {}, {}
+function GetTime() return wow.now end
+function time() return wow.clock end
+
+-- Frames. Only methods that exist in 1.12 are allowed, so typos fail the tests.
+local METHODS = {}
+for name in string.gmatch([[
+	SetScript RegisterEvent SetWidth SetHeight SetPoint ClearAllPoints SetAllPoints SetFrameStrata SetAlpha
+	SetMovable SetClampedToScreen StartMoving StopMovingOrSizing EnableMouse RegisterForDrag RegisterForClicks
+	SetBackdrop SetBackdropColor SetBackdropBorderColor SetID SetMinMaxValues SetValueStep SetText
+	SetTextColor SetJustifyH SetFont SetTexture SetTexCoord SetVertexColor SetBlendMode SetGradientAlpha
+	SetUnit SetCamera ClearModel]], '%S+') do
+	METHODS[name] = function() end
+end
+local frames = {}
+function METHODS:SetScript(name, handler) self.scripts[name] = handler end
+function METHODS:RegisterEvent(name) self.events[name] = true end
+function METHODS:Show() self.shown = true end
+function METHODS:Hide() self.shown = false end
+function METHODS:GetParent() return self.parent end
+function METHODS:GetID() return self.id end
+function METHODS:SetID(id) self.id = id end
+function METHODS:SetText(text) self.text_value = text end
+function METHODS:SetTextColor(...) assert(select('#', ...) >= 3) end
+function METHODS:SetUnit(unit) self.unit_value = unit end
+function METHODS:SetPoint(point) assert(type(point) == 'string') end
+function METHODS:SetChecked(value) self.checked = value end
+function METHODS:GetChecked() return self.checked end
+function METHODS:GetLeft() return 10 end
+function METHODS:GetTop() return 20 end
+function METHODS:GetValue() return self.value end
+function METHODS:SetValue(value)
+	self.value = value
+	if self.scripts.OnValueChanged then wow.call(self, 'OnValueChanged') end
+end
+local function object(parent)
+	return setmetatable({ scripts = {}, events = {}, shown = true, parent = parent }, {
+		__index = function(_, key)
+			if METHODS[key] then return METHODS[key] end
+			if string.find(key, '^[A-Z]') then error('not a known 1.12 method: ' .. key, 2) end
+		end,
+	})
+end
+function METHODS:CreateTexture() return object(self) end
+function METHODS:CreateFontString() return object(self) end
+function CreateFrame(_, name, parent, template)
+	local frame = object(parent)
+	tinsert(frames, frame)
+	if name then _G[name] = frame end
+	if template == 'OptionsSliderTemplate' then
+		for _, part in ipairs { 'Low', 'High', 'Text' } do _G[name .. part] = object(frame) end
+	end
+	return frame
+end
+UIParent = object()
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) tinsert(wow.chat, msg) end }
+
+local function visible(frame)
+	while frame do
+		if not frame.shown then return false end
+		frame = frame.parent
+	end
+	return true
+end
+function wow.call(frame, name)
+	local previous = this
+	this = frame
+	frame.scripts[name]()
+	this = previous
+end
+function wow.fire(name, value)
+	event, arg1 = name, value
+	for _, frame in ipairs(frames) do
+		if frame.events[name] and frame.scripts.OnEvent then wow.call(frame, 'OnEvent') end
+	end
+end
+function wow.run(seconds)
+	for _ = 1, math.floor(seconds * 10 + .5) do
+		wow.now = wow.now + .1
+		wow.clock = wow.clock + .1
+		for _, frame in ipairs(frames) do
+			if frame.scripts.OnUpdate and visible(frame) then wow.call(frame, 'OnUpdate') end
+		end
+	end
+end
+-- Clicks the visible button with this label; parent_name picks one alert by its mob.
+function wow.click(label, parent_name)
+	for _, frame in ipairs(frames) do
+		if frame.text_value == label and frame.scripts.OnClick and visible(frame)
+			and (not parent_name or frame.parent.entry and frame.parent.entry.name == parent_name) then
+			wow.call(frame, 'OnClick')
+			return
+		end
+	end
+	error('no visible button: ' .. label)
+end
+-- Names on visible alerts, top to bottom.
+function wow.alerts()
+	local names = {}
+	for _, frame in ipairs(frames) do
+		if frame.entry and visible(frame) then tinsert(names, frame.entry.name) end
+	end
+	return table.concat(names, ', ')
+end
+
+-- Templates and menus.
+for _, name in ipairs { 'PanelTemplates_SetTab', 'PanelTemplates_SetNumTabs', 'PanelTemplates_TabResize',
+	'UIDropDownMenu_SetWidth', 'FauxScrollFrame_Update', 'FauxScrollFrame_OnVerticalScroll', 'CloseDropDownMenus' } do
+	_G[name] = function() end
+end
+function FauxScrollFrame_GetOffset() return 0 end
+function UIDropDownMenu_SetText(text, frame) frame.text_value = text end
+function UIDropDownMenu_Initialize(frame, init) frame.init = init; init() end
+function UIDropDownMenu_AddButton(info) tinsert(wow.menu or {}, info) end
+function ToggleDropDownMenu(_, _, frame) wow.open_menu(frame) end
+function wow.open_menu(frame) wow.menu = {}; frame.init() end
+function wow.choose(label)
+	for _, item in ipairs(wow.menu) do
+		if item.text == label then return item.func() end
+	end
+	error('no menu item: ' .. label)
+end
+
+-- Units.
+wow.units.player = { name = 'Tester', level = 60, player = true }
+local function guid_of(unit)
+	if unit == 'target' then return wow.target end
+	return unit
+end
+local function get(unit) return wow.units[guid_of(unit) or ''] end
+local function flag(value) return value and 1 or nil end
+function UnitName(unit) local u = get(unit); return u and (u.named == false and 'Unknown' or u.name) end
+function UnitExists(unit) return flag(get(unit)) end
+function UnitLevel(unit) return get(unit).level end
+function UnitClassification(unit) return get(unit).rank or 'normal' end
+function UnitIsDead(unit) local u = get(unit); return flag(u and u.dead) end
+function UnitIsDeadOrGhost(unit) return UnitIsDead(unit) end
+function UnitCanAttack(unit) local u = get(unit); return flag(u and not u.friendly) end
+function UnitIsPlayer(unit) local u = get(unit); return flag(u and u.player) end
+function UnitPlayerControlled(unit) local u = get(unit); return flag(u and (u.player or u.pet)) end
+function UnitAffectingCombat() return flag(wow.combat) end
+function IsInInstance() return flag(wow.instance) end
+function IsAddOnLoaded(name) return flag(wow.loaded == name) end
+function IsControlKeyDown() return nil end
+function GetZoneText() return wow.zone end
+function GetCVar(name) return name == 'realmName' and 'OctoWoW' or '1' end
+function SetCVar() end
+function PlaySound() end
+function PlaySoundFile(file) tinsert(wow.sounds, file) end
+function UIErrorsFrame_OnEvent() end
+local function set_target(guid)
+	wow.last_target, wow.target = wow.target, guid
+	wow.switches = wow.switches + 1
+end
+function TargetUnit(guid) set_target(guid) end
+function ClearTarget() set_target(nil) end
+function TargetLastTarget() set_target(wow.last_target) end
+function TargetByName(name)
+	for guid, u in pairs(wow.units) do
+		if guid ~= 'player' and strupper(u.name) == strupper(name) then
+			if guid ~= wow.target then set_target(guid) end
+			return
+		end
+	end
+end
+
+-- silent: the mob loads without an event.
+function wow.spawn(guid, unit, silent)
+	wow.units[guid] = unit
+	if not silent then wow.fire('UNIT_PORTRAIT_UPDATE_GUID', guid) end
+end
+function wow.despawn(guid)
+	wow.units[guid] = nil
+	if wow.target == guid then wow.target = nil end
+end
+
+function wow.start(options)
+	if options.nampower then
+		function GetNampowerVersion() return 4, 6, 2 end
+		function GetUnitField(unit, field) return field == 'npcFlags' and get(unit).npc_flags or 0 end
+		function GetUnitGUID(unit) return get(unit) and guid_of(unit) end
+	end
+	UnitscanDB = options.db
+	wow.loaded = options.loaded
+	wow.units.player.level = options.level or 60
+	for line in io.lines('unitscan-octo-hc-plus.toc') do
+		if string.find(line, '^[^#].*%.lua') then assert(loadfile(line))() end
+	end
+	wow.fire('VARIABLES_LOADED')
+	wow.fire('PLAYER_ENTERING_WORLD')
+	wow.run(1)
+end
+
+return wow

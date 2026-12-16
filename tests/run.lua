@@ -1,0 +1,218 @@
+-- Offline tests. Run from the addon folder: lua tests/run.lua
+-- Every test starts a fresh copy of the addon in its own Lua process.
+local tests, order = {}, {}
+local function test(name, run) tests[name] = run; table.insert(order, name) end
+
+local wow
+local function start(options)
+	options = options or {}
+	if options.nampower == nil then options.nampower = true end
+	wow = dofile('tests/wow.lua')
+	wow.start(options)
+end
+local function equal(actual, expected)
+	if actual ~= expected then
+		error('expected "' .. tostring(expected) .. '", got "' .. tostring(actual) .. '"', 2)
+	end
+end
+local function elite(name, level) return { name = name, level = level or 55, rank = 'elite' } end
+local function rare(name, level) return { name = name, level = level or 55, rank = 'rare' } end
+
+test('elite, rare and rare-elite alert; normal mobs do not', function()
+	start()
+	wow.spawn('0x1', elite('Some Elite')); wow.spawn('0x2', rare('Some Rare'))
+	wow.spawn('0x3', { name = 'Some Rare-Elite', level = 55, rank = 'rareelite' })
+	wow.spawn('0x4', { name = 'Boar', level = 55 })
+	wow.run(1)
+	equal(wow.alerts(), 'Some Rare-Elite, Some Rare, Some Elite')
+end)
+test('friendly, dead, pets and players stay silent', function()
+	start()
+	wow.spawn('0x1', { name = 'Guard', level = 55, rank = 'elite', friendly = true })
+	wow.spawn('0x2', { name = 'Corpse', level = 55, rank = 'elite', dead = true })
+	wow.spawn('0x3', { name = 'Pet', level = 55, rank = 'elite', pet = true })
+	wow.spawn('0x4', { name = 'Other Player', level = 60, player = true })
+	wow.run(1)
+	equal(wow.alerts(), '')
+end)
+test('flight masters stay silent unless they are on the own list', function()
+	start()
+	wow.spawn('0x1', { name = 'Unlisted', level = 55, rank = 'elite', npc_flags = 11 })
+	wow.spawn('0x2', elite('Dungar Longdrink')); wow.spawn('0x3', { name = 'Vendor', level = 55, rank = 'elite', npc_flags = 4 })
+	wow.run(1); equal(wow.alerts(), 'Vendor')
+	unitscan.mute('Dungar Longdrink'); SlashCmdList.UNITSCAN('ignored'); unitscan.unmute('Dungar Longdrink')
+	SlashCmdList.UNITSCAN('Dungar Longdrink'); wow.run(1); equal(wow.alerts(), 'Dungar Longdrink, Vendor')
+end)
+test('without Nampower flight masters are known from the database', function()
+	start { nampower = false }
+	wow.zone = 'Stormwind City'; wow.spawn('0x1', elite('Dungar Longdrink'), true); wow.run(10)
+	equal(wow.alerts(), ''); equal(wow.switches, 0)
+end)
+test('a mob that becomes attackable later alerts', function()
+	start()
+	wow.spawn('0x1', { name = 'Sleeper', level = 55, rank = 'elite', friendly = true }); wow.run(1)
+	wow.units['0x1'].friendly = nil
+	wow.fire('UNIT_FLAGS_GUID', '0x1'); wow.run(1)
+	equal(wow.alerts(), 'Sleeper')
+end)
+test('waits for the name', function()
+	start()
+	local mob = elite('Slow Name'); mob.named = false
+	wow.spawn('0x1', mob); wow.run(2); equal(wow.alerts(), '')
+	mob.named = nil; wow.run(1); equal(wow.alerts(), 'Slow Name')
+end)
+test('works in combat without touching the target', function()
+	start()
+	wow.spawn('0x1', { name = 'Boar', level = 55 }); wow.target = '0x1'
+	wow.combat = true; wow.run(1)
+	local switches = wow.switches
+	wow.spawn('0x2', rare('Patrol')); wow.run(20)
+	equal(wow.alerts(), 'Patrol'); equal(wow.switches, switches); equal(wow.target, '0x1')
+end)
+test('the backup scan finds a listed mob without an event and restores the target', function()
+	start()
+	wow.spawn('0x1', { name = 'Boar', level = 55 }); wow.target = '0x1'
+	wow.spawn('0x2', rare('Magister Hawkhelm', 52), true); wow.run(7)
+	equal(wow.alerts(), 'Magister Hawkhelm'); equal(wow.target, '0x1')
+	local switches = wow.switches
+	wow.run(30); equal(wow.switches, switches)
+end)
+test('the backup scan leaves no target behind', function()
+	start()
+	wow.spawn('0x2', rare('Magister Hawkhelm', 52), true); wow.run(7)
+	equal(wow.alerts(), 'Magister Hawkhelm'); equal(wow.target, nil)
+end)
+test('level limits differ for elites and rares', function()
+	start()
+	wow.spawn('0x1', elite('Low Elite', 49)); wow.spawn('0x2', elite('Edge Elite', 50)); wow.spawn('0x3', rare('Low Rare', 5))
+	wow.run(1); equal(wow.alerts(), 'Low Rare, Edge Elite')
+end)
+test('dungeons only alert for rares and the own list', function()
+	start()
+	SlashCmdList.UNITSCAN('My Boss')
+	wow.instance = true
+	wow.spawn('0x1', elite('Trash')); wow.spawn('0x2', rare('Dungeon Rare'))
+	wow.spawn('0x3', { name = 'Raid Boss', level = -1, rank = 'worldboss' }); wow.spawn('0x4', elite('My Boss'))
+	wow.run(1); equal(wow.alerts(), 'Dungeon Rare, My Boss')
+end)
+test('?? is a boss at 60, but an elite with its real level below that', function()
+	start()
+	wow.spawn('0x1', { name = 'Cliff Breaker', level = -1, rank = 'elite' }); wow.run(1)
+	equal(unitscan.rules.classify(unitscan.rules.read_unit('0x1')), 'boss')
+	wow.units.player.level = 20
+	local kind, level = unitscan.rules.classify(unitscan.rules.read_unit('0x1'))
+	equal(kind, 'elite'); equal(level, 55)
+end)
+test('same name: again only after 90 seconds and a new load', function()
+	start()
+	wow.spawn('0x1', elite('Twin')); wow.run(1)
+	wow.click('Mute', 'Twin'); unitscan.alert.close('Twin')
+	wow.spawn('0x2', elite('Twin')); wow.run(1); equal(wow.alerts(), '')
+	wow.run(100); equal(wow.alerts(), '')
+	wow.spawn('0x3', elite('Twin')); wow.run(1); equal(wow.alerts(), 'Twin')
+end)
+test('timed mute ends, permanent mute stays', function()
+	start()
+	wow.spawn('0x1', elite('Caster')); wow.spawn('0x2', elite('Healer')); wow.run(1)
+	wow.click('Mute', 'Caster'); wow.choose('15 minutes')
+	wow.click('Mute', 'Healer'); wow.choose('Until I turn it back on')
+	equal(wow.alerts(), '')
+	wow.despawn('0x1'); wow.despawn('0x2'); wow.run(100)
+	wow.spawn('0x3', elite('Caster')); wow.run(1); equal(wow.alerts(), '')
+	wow.clock = wow.clock + 16 * 60
+	wow.spawn('0x4', elite('Caster')); wow.spawn('0x5', elite('Healer')); wow.run(1)
+	equal(wow.alerts(), 'Caster')
+	SlashCmdList.UNITSCAN('ignored'); wow.click('Unmute')
+	equal(unitscan.is_muted('Healer'), false)
+end)
+test('a camp plays one sound, a rare right after it plays its own', function()
+	start()
+	wow.spawn('0x1', elite('A')); wow.spawn('0x2', elite('B')); wow.run(1); wow.spawn('0x3', elite('C')); wow.run(1)
+	equal(#wow.sounds, 1)
+	wow.spawn('0x4', rare('R')); wow.run(1)
+	equal(#wow.sounds, 2); equal(string.find(wow.sounds[2], 'wardrum') ~= nil, true)
+end)
+test('cards close 30 seconds after the mob is gone', function()
+	start()
+	wow.spawn('0x1', elite('Gone')); wow.run(60); equal(wow.alerts(), 'Gone')
+	wow.despawn('0x1'); wow.run(20); equal(wow.alerts(), 'Gone')
+	wow.run(15); equal(wow.alerts(), '')
+end)
+test('shows three cards or four rows, rares first', function()
+	start()
+	wow.spawn('0x1', rare('R')); wow.run(.5)
+	for i = 2, 6 do wow.spawn('0x' .. i, elite('E' .. i)); wow.run(.5) end
+	equal(wow.alerts(), 'R, E6, E5')
+	unitscan.settings.layout = 'rows'; unitscan.alert.refresh()
+	equal(wow.alerts(), 'R, E6, E5, E4')
+end)
+test('clicking a card targets that exact mob', function()
+	start()
+	wow.spawn('0x1', elite('Twin')); wow.run(1); wow.spawn('0x2', elite('Twin')); wow.run(1)
+	SlashCmdList.UNITSCANTARGET(); equal(wow.target, '0x1')
+end)
+test('without Nampower the old scan works, warns once and does not repeat', function()
+	start { nampower = false }
+	wow.spawn('0x1', rare('Magister Hawkhelm', 52), true); wow.run(3)
+	equal(wow.alerts(), 'Magister Hawkhelm'); equal(wow.target, nil)
+	wow.run(200); equal(#wow.sounds, 1)
+end)
+test('settings per character, shared settings and copying', function()
+	start { db = { characters = { ['Alt - OctoWoW'] = { muted = { ['OLD MOB'] = true }, limit = { elite = 3 } } } } }
+	equal(unitscan.settings.limit.elite, 10)
+	unitscan.copy_from('Alt - OctoWoW')
+	equal(unitscan.settings.limit.elite, 3); equal(unitscan.is_muted('Old Mob'), true); equal(unitscan.settings.flash, true)
+	unitscan.settings.limit.elite = 7
+	equal(UnitscanDB.characters['Alt - OctoWoW'].limit.elite, 3)
+	unitscan.set_shared(true); unitscan.settings.limit.elite = 1
+	unitscan.set_shared(false); equal(unitscan.settings.limit.elite, 7)
+end)
+test('unmuting or listing a mob that is already nearby alerts', function()
+	start()
+	wow.spawn('0x1', elite('Near')); wow.spawn('0x2', { name = 'Boar', level = 55 }); wow.run(1)
+	wow.click('Mute', 'Near'); wow.choose('8 hours'); wow.run(100); equal(wow.alerts(), '')
+	SlashCmdList.UNITSCAN('ignored'); wow.click('Unmute'); wow.run(1); equal(wow.alerts(), 'Near')
+	SlashCmdList.UNITSCAN('boar'); wow.run(1)
+	equal(wow.alerts(), 'Boar, Near')
+end)
+test('leaves the data of the original unitscan alone and warns about it', function()
+	local targets, zone = { ['OLD NAME'] = true }, { ['Their Mob'] = true }
+	unitscan_targets, unitscan_zonetargets = targets, zone
+	start { loaded = 'unitscan-turtle-hc' }
+	wow.fire('MINIMAP_ZONE_CHANGED'); wow.run(10)
+	equal(unitscan_targets, targets); equal(unitscan_zonetargets, zone)
+	equal(string.find(table.concat(wow.chat, ' '), 'also running') ~= nil, true)
+end)
+test('normal mobs on the zone list alert as dangerous', function()
+	start()
+	local name
+	for _, listed in ipairs(unitscan.rules.zone_names()) do
+		if not unitscan.rules.lookup(listed) then name = listed end
+	end
+	wow.spawn('0x1', { name = name, level = 55 }); wow.run(1)
+	equal(wow.alerts(), name)
+end)
+test('every page of the settings window opens and test alerts show', function()
+	start()
+	SlashCmdList.UNITSCAN('config')
+	for _, tab in ipairs { 'Visuals', 'Muted', 'Profile', 'Alerts' } do wow.click(tab) end
+	wow.click('Play'); equal(#wow.sounds, 1)
+	wow.click('Visuals'); wow.click('Show test alert'); wow.run(1)
+	equal(wow.alerts(), 'Test rare, Test elite')
+	SlashCmdList.UNITSCAN(''); SlashCmdList.UNITSCAN('debug')
+end)
+
+if arg[1] then
+	tests[arg[1]]()
+	return
+end
+local failed = 0
+for _, name in ipairs(order) do
+	local pipe = io.popen(string.format('"%s" tests/run.lua "%s" 2>&1', arg[-1], name))
+	local output = pipe:read('a')
+	local ok = pipe:close()
+	print((ok and 'ok    ' or 'FAIL  ') .. name)
+	if not ok then failed = failed + 1; print(output) end
+end
+print(failed == 0 and #order .. ' tests passed' or failed .. ' of ' .. #order .. ' tests failed')
+os.exit(failed == 0)
