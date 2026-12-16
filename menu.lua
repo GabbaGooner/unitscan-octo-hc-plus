@@ -172,7 +172,7 @@ local function build_muted(page)
 				row.mob = item.name
 				local data = unitscan.rules.lookup(item.name)
 				row.name:SetText(item.name)
-				row.name:SetTextColor(unpack(unitscan.KIND_INFO[data and data[1] or 'dangerous'].color))
+				row.name:SetTextColor(unpack((unitscan.KIND_INFO[data and data[1] or ''] or unitscan.KIND_INFO.dangerous).color))
 				row.left:SetText(time_left(item.left))
 				row:Show()
 			else

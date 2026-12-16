@@ -18,8 +18,9 @@ BASE = "https://octowow.st/db/"
 OUT = pathlib.Path(__file__).resolve().parent.parent / "mobdata.lua"
 KINDS = {1: "elite", 2: "rareelite", 3: "boss", 4: "rare"}
 JUNK = re.compile(r"trigger|despawner|debug|invisible|\btest\b|\bdnd\b|[\[\](){}]|^zz", re.I)
+FLIGHT_MASTER = re.compile(r"(gryphon|wind rider|hippogryph|flight) master|bat handler", re.I)
 ROW = re.compile(
-    r"\{name: '((?:[^'\\]|\\.)*)',(?:tag: '(?:[^'\\]|\\.)*',)?minlevel: (\d+),maxlevel: (\d+),type: (\d+),"
+    r"\{name: '((?:[^'\\]|\\.)*)',(?:tag: '((?:[^'\\]|\\.)*)',)?minlevel: (\d+),maxlevel: (\d+),type: (\d+),"
     r"classification: (\d)(.*?),id: (\d+)\}")
 
 
@@ -50,13 +51,15 @@ def zone_ids(locale):
 def parse_zone(page):
     title = re.search(r"<title>(.*?) - Zones", page, re.S)
     mobs = {}
-    for name, _low, high, _type, rank, rest, _id in ROW.findall(page):
+    for name, title_text, _low, high, _type, rank, rest, _id in ROW.findall(page):
         name = html.unescape(re.sub(r"\\(.)", r"\1", name)).strip()
         react = re.search(r"react: \[(-?\d+),(-?\d+)\]", rest)
         friendly = react and react.group(1) == "1" and react.group(2) == "1"
         kind = KINDS.get(int(rank))
         if not name or not kind or friendly or JUNK.search(name):
             continue
+        if FLIGHT_MASTER.search(title_text):
+            kind = "flightmaster"  # elite, but leaves players alone
         if name not in mobs or int(high) > mobs[name][1]:
             mobs[name] = (kind, int(high))
     return html.unescape(title.group(1)).strip() if title else None, mobs

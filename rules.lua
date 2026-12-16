@@ -3,6 +3,7 @@ unitscan.rules = {}
 local rules = unitscan.rules
 
 local REPEAT_DELAY = 90
+local FLIGHT_MASTER_FLAG = 8 -- in npcFlags
 local RANKS = { worldboss = 'boss', rareelite = 'rareelite', rare = 'rare', elite = 'elite' }
 
 local last_alert = {} -- upper case name -> GetTime()
@@ -37,6 +38,13 @@ function rules.lookup(name)
 	return by_name[strupper(name)]
 end
 
+-- Flight masters are elite and often attackable, but leave players alone.
+local function is_flight_master(unit)
+	if not GetUnitField or UnitIsPlayer(unit) then return false end
+	local flags = GetUnitField(unit, 'npcFlags') or 0
+	return math.mod(math.floor(flags / FLIGHT_MASTER_FLAG), 2) == 1
+end
+
 function rules.read_unit(unit)
 	return {
 		name = UnitName(unit),
@@ -45,6 +53,7 @@ function rules.read_unit(unit)
 		dead = UnitIsDead(unit),
 		attackable = UnitCanAttack(unit, 'player'),
 		player = UnitIsPlayer(unit),
+		flight_master = is_flight_master(unit),
 		pet = not UnitIsPlayer(unit) and UnitPlayerControlled(unit),
 	}
 end
@@ -63,6 +72,7 @@ function rules.classify(mob)
 			kind = 'boss'
 		end
 		if not kind and zone_list[mob.name] then kind = 'dangerous' end
+		if mob.flight_master or data and data[1] == 'flightmaster' then kind = nil end
 	end
 	if not kind and unitscan.settings.targets[strupper(mob.name)] then kind = 'custom' end
 	return kind, level

@@ -190,6 +190,7 @@ end
 function wow.start(options)
 	if options.nampower then
 		function GetNampowerVersion() return 4, 6, 2 end
+		function GetUnitField(unit, field) return field == 'npcFlags' and get(unit).npc_flags or 0 end
 		function GetUnitGUID(unit) return get(unit) and guid_of(unit) end
 	end
 	UnitscanDB = options.db
