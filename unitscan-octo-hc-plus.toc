@@ -1,8 +1,15 @@
 ## Interface: 11200
-## Author: RetroCro
+## Author: RetroCro, GabbaGooner
 ## Title: unitscan|cff00ff98Octo-HC-Plus
-## Version: 1.0.5
-## Notes: Unit scanner with flashy alert
-## SavedVariables: unitscan_targets
-unitscan.lua
+## Version: 2.0.0
+## Notes: Warns you about elites, rares and bosses nearby
+## SavedVariables: UnitscanDB, unitscan_targets
+settings.lua
 zonetargets.lua
+mobdata.lua
+rules.lua
+style.lua
+alert.lua
+detection.lua
+menu.lua
+unitscan.lua
