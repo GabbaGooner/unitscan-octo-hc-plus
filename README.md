@@ -1,23 +1,23 @@
 
 
-# UnitScan-Turtle (Hardcore Version)
+# UnitScan-Octo (Hardcore Plus)
 
 ## Description
-This fork extends [unitscan-turtle](https://github.com/GryllsAddons/unitscan-turtle) by provinding a prepopulated list of  dangerous elite mobs, rares, and other units. This version is especially useful if you're playing Turtle WoW's hardcore mode.
+This is a fork of RetroCro's [unitscan-turtle-hc](https://github.com/RetroCro/unitscan-turtle-hc), adapted for OctoWoW. It extends [unitscan-turtle](https://github.com/GryllsAddons/unitscan-turtle) by providing a prepopulated list of  dangerous elite mobs, rares, and other units. This version is especially useful if you're playing hardcore mode.
 
 ## Download
-If using the launcher use this url: https://github.com/RetroCro/unitscan-turtle-hc.git
+If using the launcher use this url: https://github.com/GabbaGooner/unitscan-octo-hc-plus.git
 
-Download: [https://github.com/RetroCro/unitscan-turtle-hc/archive/refs/heads/master.zip](https://github.com/RetroCro/unitscan-turtle-hc/archive/refs/heads/master.zip)
+Download: [https://github.com/GabbaGooner/unitscan-octo-hc-plus/archive/refs/heads/master.zip](https://github.com/GabbaGooner/unitscan-octo-hc-plus/archive/refs/heads/master.zip)
 
-Copy folder to your Turtle WoW Addons folder ex: twmoa_1171\Interface\AddOns\unitscan-turtle-hc
+Copy the folder to `Interface\AddOns\` in your OctoWoW client folder. It must be named exactly `unitscan-octo-hc-plus`, so remove the `-master` suffix if you downloaded the zip.
 
 Path should look like this:
 ```
-....\TWMOA_1171\
+<OctoWoW client folder>\
 ├───Interface\
 │   └───AddOns\
-│       ├───unitscan-turtle-hc\
+│       ├───unitscan-octo-hc-plus\
 │       │       Event_wardrum_ogre.ogg
 │       │       gruntling_horn_bb.ogg
 │       │       README.md
@@ -25,7 +25,7 @@ Path should look like this:
 │       │       UI-Achievement-Alert-Glow.blp
 │       │       UI-Achievement-Parchment-Horizontal.blp
 │       │       UI-Achievement-Title.blp
-│       │       unitscan-turtle-hc.toc
+│       │       unitscan-octo-hc-plus.toc
 │       │       unitscan.lua
 │       │       zonetargets.lua
 ```
@@ -34,17 +34,17 @@ Path should look like this:
 <video src="https://github.com/user-attachments/assets/835e06ea-c42f-464c-b2fb-cb5800e48db0" controls="controls" style="max-width: 730px;">
 </video>
 
-![Example1](https://raw.githubusercontent.com/RetroCro/unitscan-turtle-hc/refs/heads/master/preview/unitscan1.jpg)
+![Example1](https://raw.githubusercontent.com/GabbaGooner/unitscan-octo-hc-plus/refs/heads/master/preview/unitscan1.jpg)
 
-![Example2](https://raw.githubusercontent.com/RetroCro/unitscan-turtle-hc/refs/heads/master/preview/unitscan2.jpg)
+![Example2](https://raw.githubusercontent.com/GabbaGooner/unitscan-octo-hc-plus/refs/heads/master/preview/unitscan2.jpg)
 
-![Example3](https://raw.githubusercontent.com/RetroCro/unitscan-turtle-hc/refs/heads/master/preview/unitscan3.jpg)
-
-
+![Example3](https://raw.githubusercontent.com/GabbaGooner/unitscan-octo-hc-plus/refs/heads/master/preview/unitscan3.jpg)
 
 
 
-The list of units can be found in [zone targets.lua](https://raw.githubusercontent.com/RetroCro/unitscan-turtle-hc/refs/heads/master/zonetargets.lua).
+
+
+The list of units can be found in [zone targets.lua](https://raw.githubusercontent.com/GabbaGooner/unitscan-octo-hc-plus/refs/heads/master/zonetargets.lua).
 
 
  - Unitscan will only look for zone targets specific to your current
@@ -70,7 +70,7 @@ The list of units can be found in [zone targets.lua](https://raw.githubuserconte
 
 You can add custom targets to find players or targets not included in the zone targets list by using the command /unitscan *name*. 
 
-Please Note: Targets added using /unitscan *name* will be removed from active scan targets after they are found. For a permanenet solution, edit [zone targets.lua](https://raw.githubusercontent.com/RetroCro/unitscan-turtle-hc/refs/heads/master/zonetargets.lua) and add a line entry for that unit.
+Please Note: Targets added using /unitscan *name* will be removed from active scan targets after they are found. For a permanenet solution, edit [zone targets.lua](https://raw.githubusercontent.com/GabbaGooner/unitscan-octo-hc-plus/refs/heads/master/zonetargets.lua) and add a line entry for that unit.
 
 ## Complementary Addons
 [**SoloRaidTargetIcons**](https://github.com/refaim/SoloRaidTargetIcons) - This addon lets you put raid markers on units without being in a party (see video).
