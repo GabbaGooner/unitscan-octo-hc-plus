@@ -1,9 +1,12 @@
-
-
 # UnitScan-Octo (Hardcore Plus)
 
 ## Description
-This is a fork of RetroCro's [unitscan-turtle-hc](https://github.com/RetroCro/unitscan-turtle-hc), adapted for OctoWoW. It extends [unitscan-turtle](https://github.com/GryllsAddons/unitscan-turtle) by providing a prepopulated list of  dangerous elite mobs, rares, and other units. This version is especially useful if you're playing hardcore mode.
+Warns hardcore players the moment a dangerous mob loads: elites, rares, rare-elites and bosses, plus a list of dangerous normal mobs per zone.
+
+This is a fork of RetroCro's [unitscan-turtle-hc](https://github.com/RetroCro/unitscan-turtle-hc), adapted for OctoWoW. It builds on [unitscan-turtle](https://github.com/GryllsAddons/unitscan-turtle) by GryllsAddons and the original unitscan by shirsig.
+
+## Requirements
+[Nampower](https://github.com/brues-code/nampower) is strongly recommended. With it, the addon notices mobs without switching your target, even in combat. Without it, the addon falls back to the original scan, which switches your target and pauses in combat.
 
 ## Download
 If using the launcher use this url: https://github.com/GabbaGooner/unitscan-octo-hc-plus.git
@@ -18,16 +21,9 @@ Path should look like this:
 ├───Interface\
 │   └───AddOns\
 │       ├───unitscan-octo-hc-plus\
-│       │       Event_wardrum_ogre.ogg
-│       │       gruntling_horn_bb.ogg
-│       │       README.md
-│       │       scourge_horn.ogg
-│       │       UI-Achievement-Alert-Glow.blp
-│       │       UI-Achievement-Parchment-Horizontal.blp
-│       │       UI-Achievement-Title.blp
 │       │       unitscan-octo-hc-plus.toc
 │       │       unitscan.lua
-│       │       zonetargets.lua
+│       │       ...
 ```
 
 ## Preview
@@ -40,37 +36,26 @@ Path should look like this:
 
 ![Example3](https://raw.githubusercontent.com/GabbaGooner/unitscan-octo-hc-plus/refs/heads/master/preview/unitscan3.jpg)
 
+The screenshots and video show the original alert. New ones will follow.
 
+## Features
+- **Alerts** as cards with a portrait or as compact rows. They show the name, level and type. Click one to target the mob.
+- **Mute** a mob for 15 minutes, 1 hour, 8 hours or until you turn it back on. This applies to every mob with that name.
+- **Types** each have their own color, sound and on/off setting: boss, rare-elite, rare, elite, dangerous and your own list.
+- **Level limits** for elites and rares, so low-level mobs stay silent. By default, elites more than 10 levels below you are ignored.
+- **Dungeons and raids** only alert for rares and your own list. You can turn this off.
+- **Profiles**: settings per character, shared settings, or a copy from another character.
 
+A mob name can alert again after 90 seconds when another one loads.
 
+## Commands
+- `/unitscan` lists your own names and the dangerous mobs of the zone
+- `/unitscan name` adds or removes a name on your own list, for mobs or players
+- `/unitscan config` opens the settings
+- `/unitscan ignored` opens the list of muted mobs
+- `/unitscantarget` targets the most recent find
 
-The list of units can be found in [zone targets.lua](https://raw.githubusercontent.com/GabbaGooner/unitscan-octo-hc-plus/refs/heads/master/zonetargets.lua).
-
-
- - Unitscan will only look for zone targets specific to your current
-   zone. The target list is reloaded when you change zones.
-   
--   Zone targets will be reloaded 90 seconds after you have found a
-   target (to re-detect roaming targets).
-   
--   Unitscan will alert you of NPC targets that you can attack and are
-   alive.
-   
--   **Unitscan will pause scanning when in combat or when auto attack, auto shoot and wanding are active.**  
--   **Please note unitscan will not auto target the target when it is found.**    
-   **Click the target in the unitscan window or use the macro /unitscantarget to target the mob.**
-
-## Commands / Use
-**You can move the unitscan frame by holding CTRL+SHIFT+LEFT CLICK dragging.**
-
-
-**/unitscan** *lists the active scan targets*    
-**/unitscan name** *adds/removes **name** to/from the active scan targets*    
-**/unitscantarget** *targets the most recently found target*    
-
-You can add custom targets to find players or targets not included in the zone targets list by using the command /unitscan *name*. 
-
-Please Note: Targets added using /unitscan *name* will be removed from active scan targets after they are found. For a permanenet solution, edit [zone targets.lua](https://raw.githubusercontent.com/GabbaGooner/unitscan-octo-hc-plus/refs/heads/master/zonetargets.lua) and add a line entry for that unit.
+Hold Ctrl and drag an alert to move it.
 
 ## Complementary Addons
 [**SoloRaidTargetIcons**](https://github.com/refaim/SoloRaidTargetIcons) - This addon lets you put raid markers on units without being in a party (see video).
@@ -78,4 +63,8 @@ Please Note: Targets added using /unitscan *name* will be removed from active sc
 [Codex](https://github.com/nakda/codex/tree/main) - To see target abilities in the tooltip.
 
 ## Addon Compatibility
-Unitscan uses the [TargetByName](https://wowpedia.fandom.com/wiki/API_TargetByName) function to scan through the list of targets to find an exact match. This causes the game to switch targets if the named target is nearby. Unitscan will immediately restore your original target however if you are using addons that do something when you switch targets (such as issue an alert if targets are PvP flagged) then they may trigger for the found target.
+Outside combat, a backup scan checks every 5 seconds for mobs that Nampower missed, using [TargetByName](https://wowpedia.fandom.com/wiki/API_TargetByName). If it finds one, your target switches for a moment and is restored. Addons that react to target changes may notice this.
+
+## Development
+- `lua tests/run.lua` runs the offline tests from the addon folder.
+- `python3 tools/build_mobdata.py CACHE_DIR` rebuilds `mobdata.lua` from the [OctoWoW database](https://octowow.st/db/).
