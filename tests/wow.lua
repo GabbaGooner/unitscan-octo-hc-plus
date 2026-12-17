@@ -229,6 +229,7 @@ function UnitClassification(unit) return get(unit).rank or 'normal' end
 function UnitIsDead(unit) local u = get(unit); return flag(u and u.dead) end
 function UnitIsDeadOrGhost(unit) return UnitIsDead(unit) end
 function UnitCanAttack(unit) local u = get(unit); return flag(u and not u.friendly) end
+function UnitReaction(unit) local u = get(unit); return u and (u.neutral and 4 or u.friendly and 5 or 2) end
 function UnitIsPlayer(unit) local u = get(unit); return flag(u and u.player) end
 function UnitPlayerControlled(unit) local u = get(unit); return flag(u and (u.player or u.pet)) end
 function UnitAffectingCombat() return flag(wow.combat) end

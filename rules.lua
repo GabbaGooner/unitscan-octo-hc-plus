@@ -55,6 +55,8 @@ function rules.read_unit(unit)
 		player = UnitIsPlayer(unit),
 		flight_master = is_flight_master(unit),
 		pet = not UnitIsPlayer(unit) and UnitPlayerControlled(unit),
+		-- The database calls Thrall and others bosses, so only the live reaction counts.
+		neutral = not UnitIsPlayer(unit) and UnitReaction(unit, 'player') == 4,
 	}
 end
 
@@ -79,13 +81,14 @@ function rules.classify(mob)
 end
 
 -- Everything that can be decided without seeing the mob.
-function rules.wanted(name, kind, level)
+function rules.wanted(name, kind, level, neutral)
 	local settings = unitscan.settings
 	if unitscan.is_muted(name) then return false end
 	if settings.targets[strupper(name)] and settings.alert.custom then return true end
 	if not kind or not settings.alert[kind] then return false end
 
 	local rare = kind == 'rare' or kind == 'rareelite'
+	if neutral and not rare then return false end
 	if settings.dungeon_only_rares and not rare and IsInInstance() then return false end
 
 	if kind ~= 'boss' and level then
@@ -98,7 +101,7 @@ end
 -- Returns 'alert', 'inactive' (dead or not attackable, may change) or 'ignore'.
 function rules.check(mob)
 	mob.kind, mob.real_level = rules.classify(mob)
-	if mob.pet or not rules.wanted(mob.name, mob.kind, mob.real_level) then return 'ignore' end
+	if mob.pet or not rules.wanted(mob.name, mob.kind, mob.real_level, mob.neutral) then return 'ignore' end
 	if not mob.player and (mob.dead or not mob.attackable) then return 'inactive' end
 	local last = last_alert[strupper(mob.name)]
 	if last and GetTime() - last < REPEAT_DELAY then return 'ignore' end
@@ -112,7 +115,7 @@ function rules.danger(unit)
 	local mob = rules.read_unit(unit)
 	if not mob.name or mob.player or mob.pet or mob.dead or not mob.attackable then return nil end
 	local kind, level = rules.classify(mob)
-	if rules.wanted(mob.name, kind, level) then return kind end
+	if rules.wanted(mob.name, kind, level, mob.neutral) then return kind end
 end
 
 -- Names for the backup scan in the current zone.

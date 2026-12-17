@@ -503,6 +503,31 @@ test('the modern border pulses and ends in its own type color, also when cards s
 	wow.spawn('0x3', rare('Again')); wow.run(2); equal(border('Again'), kind_color('rare'))
 end)
 
+test('neutral mobs alert only as rares, the own list always', function()
+	start()
+	SlashCmdList.UNITSCAN('Azuregos')
+	wow.spawn('0x1', { name = 'Thrall', level = -1, rank = 'elite', neutral = true })
+	wow.spawn('0x2', { name = 'Target Dummy', level = 55, rank = 'elite', neutral = true })
+	wow.spawn('0x6', elite('Hostile Elite'))
+	wow.run(1)
+	equal(wow.alerts(), 'Hostile Elite') -- the card list is capped, so check the plain elites first
+	wow.spawn('0x3', { name = 'Zebrian the Mad', level = 40, rank = 'rare', neutral = true })
+	wow.spawn('0x4', { name = 'Neutral Rare-Elite', level = 55, rank = 'rareelite', neutral = true })
+	wow.spawn('0x5', { name = 'Azuregos', level = -1, rank = 'worldboss', neutral = true })
+	wow.run(1)
+	equal(wow.alerts(), 'Azuregos, Neutral Rare-Elite, Zebrian the Mad')
+end)
+test('hover and nameplates follow the neutral rule', function()
+	start()
+	wow.spawn('0x1', { name = 'Grunt', level = 55, rank = 'elite', neutral = true })
+	wow.spawn('0x2', { name = 'Zebrian the Mad', level = 40, rank = 'rare', neutral = true }); wow.run(1)
+	local before = #wow.sounds
+	wow.hover('0x1'); equal(#wow.sounds, before)
+	wow.hover('0x2'); equal(#wow.sounds, before + 1)
+	local grunt, rare = wow.nameplate('0x1'), wow.nameplate('0x2'); wow.run(1)
+	equal(grunt.unitscan_symbol == nil or not grunt.unitscan_symbol.shown, true); equal(rare.unitscan_symbol.shown, true)
+end)
+
 if arg[1] then
 	tests[arg[1]]()
 	return
