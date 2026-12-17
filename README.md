@@ -42,6 +42,7 @@ The screenshots and video show the original alert. New ones will follow.
 - **Alerts** as cards with a portrait or as compact rows. They show the name, level and type. Click one to target the mob.
 - **Mute** a mob for 15 minutes, 1 hour, 8 hours or until you turn it back on. This applies to every mob with that name.
 - **Types** each have their own color, sound and on/off setting: boss, rare-elite, rare, elite, dangerous and your own list.
+- **Mob info** with health, damage, resistances and abilities from the OctoWoW database. It compares the mob with an ordinary one of its level and points out dangerous abilities such as stuns, fears and heals.
 - **Level limits** for elites and rares, so low-level mobs stay silent. By default, elites more than 10 levels below you are ignored.
 - **Dungeons and raids** only alert for rares and your own list. You can turn this off.
 - **Profiles**: settings per character, shared settings, or a copy from another character.
@@ -52,6 +53,7 @@ A mob name can alert again after 90 seconds when another one loads.
 - `/unitscan` lists your own names and the dangerous mobs of the zone
 - `/unitscan name` adds or removes a name on your own list, for mobs or players
 - `/unitscan config` opens the settings
+- `/unitscan info` shows details about your target, `/unitscan info name` about any listed mob
 - `/unitscan ignored` opens the list of muted mobs
 - `/unitscantarget` targets the most recent find
 
@@ -67,4 +69,4 @@ Outside combat, a backup scan checks every 5 seconds for mobs that Nampower miss
 
 ## Development
 - `lua tests/run.lua` runs the offline tests from the addon folder.
-- `python3 tools/build_mobdata.py CACHE_DIR` rebuilds `mobdata.lua` from the [OctoWoW database](https://octowow.st/db/).
+- `python3 tools/build_mobdata.py CACHE_DIR` rebuilds `mobdata.lua`, and `tools/build_mobinfo.py` rebuilds `mobinfo.lua`, from the [OctoWoW database](https://octowow.st/db/).

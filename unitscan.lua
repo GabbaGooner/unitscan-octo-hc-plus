@@ -23,7 +23,7 @@ local function list()
 	for name in pairs(unitscan.settings.targets) do tinsert(own, name) end
 	print_names('Your own list:', own)
 	print_names('Dangerous mobs in this zone, besides all elites, rares and bosses:', unitscan.rules.zone_names())
-	unitscan.print('Type /unitscan config for settings, /unitscan ignored for muted mobs.')
+	unitscan.print('Type /unitscan config for settings, /unitscan ignored for muted mobs, /unitscan info for details about your target.')
 end
 
 local function toggle_target(name)
@@ -49,6 +49,9 @@ function SlashCmdList.UNITSCAN(parameter)
 		unitscan.menu.open('Alerts')
 	elseif command == 'ignored' then
 		unitscan.menu.open('Muted')
+	elseif command == 'info' or strfind(command, '^info%s') then
+		local _, _, mob = strfind(name, '^%S+%s*(.*)$')
+		unitscan.info.command(mob)
 	elseif command == 'debug' then
 		UnitscanDB.debug = not UnitscanDB.debug or nil
 		unitscan.print('Debug messages ' .. (UnitscanDB.debug and 'on' or 'off'))
