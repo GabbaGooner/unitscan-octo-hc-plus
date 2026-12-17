@@ -528,6 +528,31 @@ test('hover and nameplates follow the neutral rule', function()
 	equal(grunt.unitscan_symbol == nil or not grunt.unitscan_symbol.shown, true); equal(rare.unitscan_symbol.shown, true)
 end)
 
+test('the alarm volume picks a quieter copy of the horns, not of game sounds', function()
+	start()
+	unitscan.settings.alarm_volume = .3 + 1e-12 -- slider floats
+	unitscan.alert.play('wardrum'); equal(string.find(wow.sounds[#wow.sounds], [[sounds\Event_wardrum_ogre_30.ogg]], 1, true) ~= nil, true)
+	unitscan.alert.play('raidwarning'); equal(wow.sounds[#wow.sounds], [[Sound\Interface\RaidWarning.wav]])
+	unitscan.settings.alarm_volume = 1
+	unitscan.alert.play('wardrum'); equal(string.find(wow.sounds[#wow.sounds], 'sounds', 1, true), nil)
+end)
+test('an old profile without a volume plays the original horns', function()
+	start { db = { characters = { ['Tester - OctoWoW'] = { flash = true } } } }
+	equal(unitscan.settings.alarm_volume, 1)
+end)
+test('every quieter copy the volume can pick exists', function()
+	start()
+	for _, sound in ipairs(unitscan.alert.SOUNDS) do
+		for step = 1, 10 do
+			local path = unitscan.alert.sound_file(sound, step / 10)
+			if path and string.find(path, 'AddOns', 1, true) then
+				local file = string.gsub(string.gsub(path, '^.-unitscan%-octo%-hc%-plus\\', ''), '\\', '/')
+				assert(io.open(file), 'missing ' .. file)
+			end
+		end
+	end
+end)
+
 if arg[1] then
 	tests[arg[1]]()
 	return

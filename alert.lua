@@ -9,9 +9,9 @@ local SOUND_DELAY = 5   -- elites and other normal alerts share one sound within
 local ADDON = [[Interface\AddOns\unitscan-octo-hc-plus\]]
 
 alert.SOUNDS = {
-	{ key = 'gruntling', label = 'Gruntling horn', file = ADDON .. 'gruntling_horn_bb.ogg' },
-	{ key = 'wardrum', label = 'War drum', file = ADDON .. 'Event_wardrum_ogre.ogg' },
-	{ key = 'scourge', label = 'Scourge horn', file = ADDON .. 'scourge_horn.ogg' },
+	{ key = 'gruntling', stem = 'gruntling_horn_bb', label = 'Gruntling horn', file = ADDON .. 'gruntling_horn_bb.ogg' },
+	{ key = 'wardrum', stem = 'Event_wardrum_ogre', label = 'War drum', file = ADDON .. 'Event_wardrum_ogre.ogg' },
+	{ key = 'scourge', stem = 'scourge_horn', label = 'Scourge horn', file = ADDON .. 'scourge_horn.ogg' },
 	{ key = 'raidwarning', label = 'Raid warning', file = [[Sound\Interface\RaidWarning.wav]] },
 	{ key = 'flag', label = 'Flag taken', file = [[Sound\Spells\PVPFlagTaken.wav]] },
 	{ key = 'bellhorde', label = 'Horde bell', file = [[Sound\Doodad\BellTollHorde.wav]] },
@@ -34,6 +34,16 @@ local next_check = 0
 local next_distance = 0
 local sequence = 0
 
+-- 1.12 can't lower a sound's volume, so the horns come in pre-scaled copies (tools/make_volumes.py).
+function alert.sound_file(sound, volume)
+	local pct = math.floor((volume or 1) * 10 + .5) * 10
+	if pct < 10 then pct = 10 elseif pct > 100 then pct = 100 end
+	if sound.stem and pct < 100 then
+		return ADDON .. [[sounds\]] .. sound.stem .. '_' .. pct .. '.ogg'
+	end
+	return sound.file
+end
+
 function alert.play(key)
 	for _, sound in ipairs(alert.SOUNDS) do
 		if sound.key == key and sound.file then
@@ -42,7 +52,7 @@ function alert.play(key)
 				SetCVar('MasterSoundEffects', 0)
 				SetCVar('MasterSoundEffects', 1)
 			end
-			PlaySoundFile(sound.file)
+			PlaySoundFile(alert.sound_file(sound, unitscan.settings.alarm_volume))
 		end
 	end
 end
