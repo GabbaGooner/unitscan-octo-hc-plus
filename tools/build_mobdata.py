@@ -3,7 +3,7 @@
 
 Usage: python3 tools/build_mobdata.py CACHE_DIR
 
-Downloads each zone page once, about one per second, and keeps it in CACHE_DIR.
+Downloads each zone page once, with a short pause in between, and keeps it in CACHE_DIR.
 Delete the cache to fetch fresh data.
 """
 import html
@@ -14,6 +14,7 @@ import time
 import urllib.error
 import urllib.request
 
+PAUSE = 0.5  # seconds between downloads
 BASE = "https://octowow.st/db/"
 OUT = pathlib.Path(__file__).resolve().parent.parent / "mobdata.lua"
 KINDS = {1: "elite", 2: "rareelite", 3: "boss", 4: "rare"}
@@ -35,7 +36,7 @@ def fetch(cache, name, url):
             if error.code != 404:
                 raise
             path.write_bytes(b"")  # listed zones without a page, e.g. from later expansions
-        time.sleep(1)
+        time.sleep(PAUSE)
     return path.read_text(encoding="utf-8", errors="replace")
 
 
