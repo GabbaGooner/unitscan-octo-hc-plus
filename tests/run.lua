@@ -21,6 +21,13 @@ local function distance_text(name)
 	if text and text ~= '' then return text end
 end
 local function distance_color(name) return table.concat(wow.widget(name).distance.color, ',') end
+local function near(a, b)
+	if not a or math.abs(a - b) > .001 then error('expected ' .. tostring(b) .. ', got ' .. tostring(a), 2) end
+end
+local function arrow_rotation(name)
+	local arrow = wow.widget(name).arrow
+	if arrow and arrow.shown then return arrow.rotation end
+end
 local function elite(name, level) return { name = name, level = level or 55, rank = 'elite' } end
 local function rare(name, level) return { name = name, level = level or 55, rank = 'rare' } end
 
@@ -314,6 +321,37 @@ test('a reused card shows the distance of its new mob at once', function()
 	wow.units['0x2'] = { name = 'Second', level = 55, rank = 'rare', x = 70, y = 0, z = 0 }
 	unitscan.alert.show({ name = 'Second', kind = 'rare', real_level = 55 }, '0x2')
 	equal(distance_text('Second'), '70 yd')
+end)
+
+test('bearing: ahead, left, behind and right', function()
+	start()
+	local b = unitscan.distance.bearing
+	near(b(0, 0, 10, 0, 0), 0); near(b(0, 0, 0, 10, 0), math.pi / 2)
+	near(b(0, 0, -10, 0, 0), math.pi); near(b(0, 0, 0, -10, 0), 3 * math.pi / 2)
+	near(b(0, 0, 10, 0, math.pi / 2), 3 * math.pi / 2) -- facing west, mob north: to the right
+end)
+test('the arrow follows the mob and ignores a replaced UnitPosition', function()
+	start { unitxp = true, classicapi = true }
+	UnitPosition = function() return 'broken' end -- SuperWoW's version has another shape
+	wow.spawn('0x1', { name = 'North', level = 55, rank = 'rare', x = 50, y = 0, z = 0 }); wow.run(1)
+	near(arrow_rotation('North'), 0)
+	wow.facing = math.pi / 2; wow.run(1); near(arrow_rotation('North'), 3 * math.pi / 2)
+	equal(table.concat(wow.widget('North').arrow.color, ','), '1,1,1')
+	wow.despawn('0x1'); wow.run(1); near(arrow_rotation('North'), 3 * math.pi / 2)
+	equal(table.concat(wow.widget('North').arrow.color, ','), '0.5,0.5,0.5')
+end)
+test('the arrow works in rows and without UnitXP, and the setting turns it off', function()
+	start { classicapi = true }; unitscan.settings.layout = 'rows'
+	wow.spawn('0x1', { name = 'Row', level = 55, rank = 'rare', x = 0, y = 50, z = 0 }); wow.run(1)
+	near(arrow_rotation('Row'), math.pi / 2)
+	unitscan.settings.arrow = false; wow.run(1); equal(arrow_rotation('Row'), nil)
+end)
+test('without ClassicAPI only the distance shows and the arrow setting is greyed out', function()
+	start { unitxp = true }
+	wow.spawn('0x1', { name = 'North', level = 55, rank = 'rare', x = 50, y = 0, z = 0 }); wow.run(1)
+	equal(arrow_rotation('North'), nil); equal(distance_text('North'), '50 yd')
+	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	equal(wow.has_text('Needs ClassicAPI: install it from the OctoWoW launcher.'), true)
 end)
 
 if arg[1] then

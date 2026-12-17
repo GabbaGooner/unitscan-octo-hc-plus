@@ -11,7 +11,16 @@ function distance.color(yards)
 end
 
 -- Cards: bottom right, next to the Info button. Rows: on the info line, left of the buttons.
--- The right end stays free of other things, so an arrow can sit left of the text.
+-- In both layouts the arrow sits directly left of the text (info text is cut short for it).
+local ARROW = 'Interface\\Minimap\\Rotating-MinimapArrow' -- points up when unrotated
+
+-- Counter-clockwise angle of the mob from where the player faces. ClassicAPI: X is north, Y is west.
+function distance.bearing(px, py, mx, my, facing)
+	local angle = math.atan2(my - py, mx - px) - facing
+	local full = 2 * math.pi
+	return angle - full * math.floor(angle / full)
+end
+
 function distance.attach(frame, layout)
 	frame.distance = frame:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
 	frame.distance:SetJustifyH('RIGHT')
@@ -20,9 +29,42 @@ function distance.attach(frame, layout)
 	else
 		frame.distance:SetPoint('BOTTOMRIGHT', -118, 7) -- left of the Mute and i buttons
 	end
+	frame.arrow = frame:CreateTexture(nil, 'OVERLAY')
+	frame.arrow:SetTexture(ARROW)
+	frame.arrow:SetWidth(14)
+	frame.arrow:SetHeight(14)
+	frame.arrow:SetPoint('RIGHT', frame.distance, 'LEFT', -3, 0)
+	frame.arrow:Hide()
+end
+
+-- Positions come from C_PlayerInfo: SuperWoW replaces the global UnitPosition with another shape.
+local function update_arrow(frame)
+	local entry, arrow = frame.entry, frame.arrow
+	if not entry or not entry.unit or not unitscan.mods.classicapi or not unitscan.settings.arrow then
+		arrow:Hide()
+		return
+	end
+	local px, py
+	if UnitExists(entry.unit) and not UnitIsDead(entry.unit) then
+		px, py = C_PlayerInfo.UnitPosition('player')
+		local mx, my = C_PlayerInfo.UnitPosition(entry.unit)
+		if px and mx then
+			entry.bearing = distance.bearing(px, py, mx, my, GetPlayerFacing())
+			arrow:SetVertexColor(1, 1, 1)
+		else
+			px = nil
+		end
+	end
+	if not px then
+		if not entry.bearing then arrow:Hide() return end
+		arrow:SetVertexColor(unpack(GONE)) -- the mob left: keep the last direction
+	end
+	arrow:SetRotation(entry.bearing)
+	arrow:Show()
 end
 
 function distance.update(frame)
+	update_arrow(frame)
 	local entry = frame.entry
 	local text = frame.distance
 	if not entry or not entry.unit or not unitscan.mods.unitxp or not unitscan.settings.distance then

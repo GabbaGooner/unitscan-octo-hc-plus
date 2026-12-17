@@ -139,8 +139,11 @@ local function build_visuals(page)
 	checkbox(page, 'Show distance to the mob', 8, -60,
 		function() return unitscan.settings.distance end,
 		function(value) unitscan.settings.distance = value end, 'unitxp')
-	label(page, 'Alert layout', 12, -134)
-	dropdown(page, 'layout', 120, -126, 150,
+	checkbox(page, 'Show an arrow pointing to the mob', 8, -96,
+		function() return unitscan.settings.arrow end,
+		function(value) unitscan.settings.arrow = value end, 'classicapi')
+	label(page, 'Alert layout', 12, -170)
+	dropdown(page, 'layout', 120, -162, 150,
 		function()
 			return { { key = 'cards', label = 'Cards with portrait' }, { key = 'rows', label = 'Compact rows' } }
 		end,
@@ -149,12 +152,12 @@ local function build_visuals(page)
 			unitscan.settings.layout = value
 			unitscan.alert.refresh()
 		end)
-	style.button(page, 'Show test alert', 120, unitscan.alert.test):SetPoint('TOPLEFT', 12, -172)
+	style.button(page, 'Show test alert', 120, unitscan.alert.test):SetPoint('TOPLEFT', 12, -208)
 	style.button(page, 'Reset position', 120, function()
 		unitscan.settings.position = nil
 		unitscan.alert.apply_position()
-	end):SetPoint('TOPLEFT', 140, -172)
-	label(page, 'Hold Ctrl and drag an alert to move it.', 12, -202)
+	end):SetPoint('TOPLEFT', 140, -208)
+	label(page, 'Hold Ctrl and drag an alert to move it.', 12, -238)
 end
 
 local function time_left(seconds)

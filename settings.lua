@@ -26,6 +26,7 @@ local DEFAULTS = {
 	flash = true,
 	large_text = true,
 	distance = true,
+	arrow = true,
 	layout = 'cards',
 	muted = {},   -- upper case name -> time it ends, or true for "until turned back on"
 	targets = {}, -- upper case name -> true

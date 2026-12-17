@@ -37,6 +37,7 @@ function METHODS:IsShown() return self.shown end
 function METHODS:GetParent() return self.parent end
 function METHODS:GetID() return self.id end
 function METHODS:SetID(id) self.id = id end
+function METHODS:SetVertexColor(...) self.color = { ... } end
 function METHODS:SetText(text) self.text_value = text end
 function METHODS:SetTextColor(...) assert(select('#', ...) >= 3); self.color = { ... } end
 function METHODS:SetUnit(unit) self.unit_value = unit end
@@ -245,7 +246,9 @@ function wow.start(options)
 			end
 		end
 	end
+	METHODS.SetRotation = nil
 	if options.classicapi then
+		function METHODS:SetRotation(value) self.rotation = value end
 		C_PlayerInfo = { UnitPosition = function(unit)
 			local x, y, z = position(unit)
 			if x then return x, y, z, 0 end
