@@ -554,6 +554,17 @@ test('the alarm volume picks a quieter copy of the horns, not of game sounds', f
 	unitscan.settings.alarm_volume = 1
 	unitscan.alert.play('wardrum'); equal(string.find(wow.sounds[#wow.sounds], 'sounds', 1, true), nil)
 end)
+test('out-of-range or unreadable alarm volumes are clamped or fall back to full volume', function()
+	start()
+	local horn
+	for _, sound in ipairs(unitscan.alert.SOUNDS) do
+		if sound.key == 'wardrum' then horn = sound end
+	end
+	equal(string.find(unitscan.alert.sound_file(horn, 0), '_10.ogg', 1, true) ~= nil, true)
+	equal(string.find(unitscan.alert.sound_file(horn, .04), '_10.ogg', 1, true) ~= nil, true)
+	equal(unitscan.alert.sound_file(horn, 1.5), horn.file)
+	equal(unitscan.alert.sound_file(horn, 'loud'), horn.file)
+end)
 test('an old profile without a volume plays the original horns', function()
 	start { db = { characters = { ['Tester - OctoWoW'] = { flash = true } } } }
 	equal(unitscan.settings.alarm_volume, 1)

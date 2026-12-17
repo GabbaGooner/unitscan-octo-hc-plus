@@ -36,7 +36,8 @@ local sequence = 0
 
 -- 1.12 can't lower a sound's volume, so the horns come in pre-scaled copies (tools/make_volumes.py).
 function alert.sound_file(sound, volume)
-	local pct = math.floor((volume or 1) * 10 + .5) * 10
+	-- A hand-edited saved variable can hold text; fall back to full volume instead of erroring.
+	local pct = math.floor((tonumber(volume) or 1) * 10 + .5) * 10
 	if pct < 10 then pct = 10 elseif pct > 100 then pct = 100 end
 	if sound.stem and pct < 100 then
 		return ADDON .. [[sounds\]] .. sound.stem .. '_' .. pct .. '.ogg'
