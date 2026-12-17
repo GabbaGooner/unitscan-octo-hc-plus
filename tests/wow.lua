@@ -302,9 +302,11 @@ function wow.start(options)
 	METHODS.SetRotation = nil
 	if options.classicapi then
 		function METHODS:SetRotation(value) self.rotation = value end
+		-- Unit x is north, y is west. The real client returns west first, north second
+		-- (measured in the game 2026-12-17; ClassicAPI's docs say the reverse).
 		C_PlayerInfo = { UnitPosition = function(unit)
 			local x, y, z = position(unit)
-			if x then return x, y, z, 0 end
+			if x then return y, x, z, 0 end
 		end }
 		function GetPlayerFacing() return wow.facing end
 		C_Sound = { PlaySoundWithOptions = function(params)
