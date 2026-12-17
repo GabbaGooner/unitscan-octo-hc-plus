@@ -333,9 +333,13 @@ end)
 test('bearing: ahead, left, behind and right', function()
 	start()
 	local b = unitscan.distance.bearing
-	near(b(0, 0, 10, 0, 0), 0); near(b(0, 0, 0, 10, 0), math.pi / 2)
-	near(b(0, 0, -10, 0, 0), math.pi); near(b(0, 0, 0, -10, 0), 3 * math.pi / 2)
-	near(b(0, 0, 10, 0, math.pi / 2), 3 * math.pi / 2) -- facing west, mob north: to the right
+	-- Positions as C_PlayerInfo.UnitPosition returns them: west first, north second.
+	near(b(0, 0, 0, 10, 0), 0); near(b(0, 0, 10, 0, 0), math.pi / 2)
+	near(b(0, 0, 0, -10, 0), math.pi); near(b(0, 0, -10, 0, 0), 3 * math.pi / 2)
+	near(b(0, 0, 0, 10, math.pi / 2), 3 * math.pi / 2) -- facing west, mob north: to the right
+	-- Measured in the game: facing 228 degrees with the mob ahead, at these positions.
+	local px, py, mx, my = 0, 0, -math.sin(math.rad(48)), -math.cos(math.rad(48))
+	near(b(px, py, mx, my, math.rad(228)), 0)
 end)
 test('the arrow follows the mob and ignores a replaced UnitPosition', function()
 	start { unitxp = true, classicapi = true }

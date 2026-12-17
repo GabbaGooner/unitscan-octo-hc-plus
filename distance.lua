@@ -14,9 +14,11 @@ end
 -- In both layouts the arrow sits directly left of the text (info text is cut short for it).
 local ARROW = [[Interface\AddOns\unitscan-octo-hc-plus\arrow]] -- our own texture (tools/make_arrow.py), points up
 
--- Counter-clockwise angle of the mob from where the player faces. ClassicAPI: X is north, Y is west.
-function distance.bearing(px, py, mx, my, facing)
-	local angle = math.atan2(my - py, mx - px) - facing
+-- Counter-clockwise angle of the mob from where the player faces. The positions are in the
+-- order C_PlayerInfo.UnitPosition returns them: west first, north second (measured in the
+-- game; ClassicAPI's docs say north first). The facing is 0 at north, counter-clockwise.
+function distance.bearing(pwest, pnorth, mwest, mnorth, facing)
+	local angle = math.atan2(mwest - pwest, mnorth - pnorth) - facing
 	local full = 2 * math.pi
 	return angle - full * math.floor(angle / full)
 end
