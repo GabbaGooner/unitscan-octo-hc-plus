@@ -8,6 +8,8 @@ This is a fork of RetroCro's [unitscan-turtle-hc](https://github.com/RetroCro/un
 ## Requirements
 [Nampower](https://github.com/brues-code/nampower) is strongly recommended. With it, the addon notices mobs without switching your target, even in combat. Without it, the addon falls back to the original scan, which switches your target and pauses in combat.
 
+Two more mods are optional: UnitXP_SP3 gives the distance, and ClassicAPI gives the arrow and the volume of the hover sound. A setting that needs a missing mod is greyed out and says which one it needs. You can install both from the OctoWoW launcher.
+
 ## Download
 If using the launcher use this url: https://github.com/GabbaGooner/unitscan-octo-hc-plus.git
 
@@ -45,6 +47,10 @@ The screenshots and video show the original alert. New ones will follow.
 - **Mob info** with health, damage, resistances and abilities from the OctoWoW database. It compares the mob with an ordinary one of its level and points out dangerous abilities such as stuns, fears and heals.
 - **Level limits** for elites and rares, so low-level mobs stay silent. By default, elites more than 10 levels below you are ignored.
 - **Dungeons and raids** only alert for rares and your own list. You can turn this off.
+- **Distance and arrow** on each alert show how far the mob is and in which direction.
+- **Symbol beside nameplates** marks dangerous mobs. It needs Nampower and nameplates turned on.
+- **Hover sound**: a soft sound when you hover a dangerous mob. It follows the same rules as alerts, stays silent in combat and plays at most every 30 seconds per mob. With ClassicAPI it has its own volume.
+- **Modern look** in the style of pfUI, besides the Classic look.
 - **Profiles**: settings per character, shared settings, or a copy from another character.
 
 A mob name can alert again after 90 seconds when another one loads.
@@ -70,3 +76,4 @@ Outside combat, a backup scan checks every 5 seconds for mobs that Nampower miss
 ## Development
 - `lua tests/run.lua` runs the offline tests from the addon folder.
 - `python3 tools/build_mobdata.py CACHE_DIR` rebuilds `mobdata.lua`, and `tools/build_mobinfo.py` rebuilds `mobinfo.lua`, from the [OctoWoW database](https://octowow.st/db/).
+- `python3 tools/make_arrow.py` regenerates `arrow.tga`.
