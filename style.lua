@@ -211,6 +211,12 @@ function style.highlight(frame, width, height)
 	end)
 end
 
+-- Ends a running highlight, for a widget that now shows another mob. The caller sets the border.
+function style.stop_highlight(frame)
+	frame.highlight_start = nil
+	if frame.glow then frame.glow:SetAlpha(0) end
+end
+
 function style.start_highlight(frame, r, g, b)
 	frame.highlight_color = { r, g, b }
 	if frame.glow then frame.glow:SetVertexColor(r, g, b) end

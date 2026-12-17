@@ -172,6 +172,8 @@ local function fill_widget(frame, entry)
 	frame.info:SetText(describe(entry))
 	frame:Show()
 	-- Loading a model is slow, so only do it when the card shows another mob.
+	-- A highlight started for another mob would end in that mob's color.
+	if frame.entry ~= entry then style.stop_highlight(frame) end
 	if frame.entry ~= entry or frame.unit ~= entry.unit then
 		frame.entry = entry
 		frame.unit = entry.unit

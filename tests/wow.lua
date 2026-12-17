@@ -47,6 +47,7 @@ function METHODS:SetTextColor(...) assert(select('#', ...) >= 3); self.color = {
 function METHODS:SetUnit(unit) self.unit_value = unit end
 function METHODS:SetPoint(point) assert(type(point) == 'string') end
 function METHODS:SetBackdrop(backdrop) self.backdrop = backdrop end
+function METHODS:SetBackdropBorderColor(...) self.border_color = { ... } end
 function METHODS:GetRegions() end
 function METHODS:GetThumbTexture() return self.thumb end
 function METHODS:GetFrameLevel() return 1 end

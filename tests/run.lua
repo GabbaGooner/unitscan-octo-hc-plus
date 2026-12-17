@@ -468,6 +468,18 @@ test('changing the look asks for a reload of the windows', function()
 	equal(wow.has_text('Windows change after a reload.'), false)
 end)
 
+local function border(name) return table.concat(wow.widget(name).border_color, ',') end
+local function kind_color(kind) return table.concat(unitscan.KIND_INFO[kind].color, ',') end
+test('the modern border pulses and ends in its own type color, also when cards shift', function()
+	start { db = { characters = { ['Tester - OctoWoW'] = { look = 'modern' } } } }
+	wow.spawn('0x1', elite('Below')); wow.run(2); equal(border('Below'), kind_color('elite'))
+	wow.spawn('0x2', rare('Fresh')); wow.run(.3)
+	equal(border('Fresh') ~= kind_color('rare'), true) -- lighter during the pulse
+	unitscan.alert.close('Fresh'); wow.run(2)
+	equal(border('Below'), kind_color('elite'))
+	wow.spawn('0x3', rare('Again')); wow.run(2); equal(border('Again'), kind_color('rare'))
+end)
+
 if arg[1] then
 	tests[arg[1]]()
 	return
