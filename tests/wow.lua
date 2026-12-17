@@ -1,6 +1,8 @@
 -- A small simulated 1.12 client, enough to run the addon outside the game.
 local wow = { now = 1000, clock = 1700000000, units = {}, chat = {}, sounds = {}, switches = 0, zone = 'Azshara' }
 
+math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
+
 -- Lua 5.0 names that newer versions dropped, and the globals the client adds.
 table.getn = function(t) return #t end
 math.mod = math.fmod
@@ -199,7 +201,41 @@ function wow.despawn(guid)
 	if wow.target == guid then wow.target = nil end
 end
 
+-- Position of a unit in yards; only the player has one by default.
+local function position(unit)
+	local u = get(unit)
+	if not u then return end
+	if unit == 'player' then return u.x or 0, u.y or 0, u.z or 0 end
+	if u.x then return u.x, u.y or 0, u.z or 0 end
+end
+
 function wow.start(options)
+	-- The addon files are loaded again on every start, so forget the mods of the last one.
+	for _, name in ipairs { 'GetNampowerVersion', 'GetUnitField', 'GetUnitGUID', 'UnitXP', 'C_PlayerInfo',
+		'GetPlayerFacing', 'C_Sound', 'UnitPosition' } do
+		_G[name] = nil
+	end
+	wow.facing, wow.played = 0, {}
+	if options.unitxp or options.broken_unitxp then
+		function UnitXP(command, a, b)
+			if options.broken_unitxp then error('UnitXP is broken') end
+			if command == 'nop' then return true end
+			if command == 'distanceBetween' then
+				local x1, y1, z1 = position(a)
+				local x2, y2, z2 = position(b)
+				if not x1 or not x2 then return nil end
+				return math.sqrt((x1 - x2) ^ 2 + (y1 - y2) ^ 2 + (z1 - z2) ^ 2)
+			end
+		end
+	end
+	if options.classicapi then
+		C_PlayerInfo = { UnitPosition = function(unit)
+			local x, y, z = position(unit)
+			if x then return x, y, z, 0 end
+		end }
+		function GetPlayerFacing() return wow.facing end
+		C_Sound = { PlaySoundWithOptions = function(kit, volume) tinsert(wow.played, { kit = kit, volume = volume }) end }
+	end
 	if options.nampower then
 		function GetNampowerVersion() return 4, 6, 2 end
 		function GetUnitField(unit, field) return field == 'npcFlags' and get(unit).npc_flags or 0 end

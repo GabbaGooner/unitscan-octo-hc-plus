@@ -273,6 +273,14 @@ test('every page of the settings window opens and test alerts show', function()
 	SlashCmdList.UNITSCAN(''); SlashCmdList.UNITSCAN('debug')
 end)
 
+test('optional mods are detected, a broken UnitXP counts as missing', function()
+	start { unitxp = true, classicapi = true }
+	equal(unitscan.mods.nampower, true); equal(unitscan.mods.unitxp, true); equal(unitscan.mods.classicapi, true)
+	equal(unitscan.mods.missing_text('classicapi'), 'Needs ClassicAPI: install it from the OctoWoW launcher.')
+	start { nampower = false, broken_unitxp = true }
+	equal(unitscan.mods.nampower, false); equal(unitscan.mods.unitxp, false); equal(unitscan.mods.classicapi, false)
+end)
+
 if arg[1] then
 	tests[arg[1]]()
 	return

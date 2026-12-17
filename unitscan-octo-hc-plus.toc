@@ -5,6 +5,7 @@
 ## Notes: Warns you about elites, rares and bosses nearby
 ## SavedVariables: UnitscanDB
 settings.lua
+mods.lua
 zonetargets.lua
 mobdata.lua
 mobinfo.lua
