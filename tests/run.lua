@@ -360,6 +360,54 @@ test('without ClassicAPI only the distance shows and the arrow setting is greyed
 	equal(wow.has_text('Needs ClassicAPI: install it from the OctoWoW launcher.'), true)
 end)
 
+test('hovering a dangerous mob plays the soft sound once per 30 seconds', function()
+	start()
+	wow.spawn('0x1', elite('Hovered')); wow.run(1); local before = #wow.sounds
+	wow.hover('0x1'); equal(#wow.sounds, before + 1); equal(string.find(wow.sounds[#wow.sounds], 'uChatScrollButton') ~= nil, true)
+	wow.hover('0x1'); wow.run(20); wow.hover('0x1'); equal(#wow.sounds, before + 1)
+	wow.run(11); wow.hover('0x1'); equal(#wow.sounds, before + 2)
+end)
+test('hover follows mutes, level limit and dungeon rule, not the alert repeat', function()
+	start()
+	wow.spawn('0x1', elite('Muted')); wow.spawn('0x2', elite('Low', 40)); wow.spawn('0x3', { name = 'Boar', level = 55 })
+	wow.spawn('0x5', { name = 'Friend', level = 55, rank = 'elite', friendly = true }); wow.run(1)
+	unitscan.mute('Muted'); local before = #wow.sounds
+	for _, guid in ipairs { '0x1', '0x2', '0x3', '0x5' } do wow.hover(guid) end
+	equal(#wow.sounds, before)
+	wow.instance = true; wow.spawn('0x4', elite('Trash')); wow.run(1); wow.hover('0x4'); equal(#wow.sounds, before)
+end)
+test('no hover sound in combat or when switched off', function()
+	start()
+	wow.spawn('0x1', elite('Fight')); wow.run(1); local before = #wow.sounds
+	wow.combat = true; wow.hover('0x1'); equal(#wow.sounds, before)
+	wow.combat = nil; unitscan.settings.hover = false; wow.hover('0x1'); equal(#wow.sounds, before)
+end)
+test('with ClassicAPI the hover sound uses the volume setting', function()
+	start { classicapi = true }
+	wow.spawn('0x1', elite('Quiet')); wow.run(1); unitscan.settings.hover_volume = .25
+	wow.hover('0x1'); equal(wow.played[1].kit, 1115); equal(wow.played[1].volume, .25)
+end)
+test('without Nampower hover is limited by name', function()
+	start { nampower = false }
+	wow.units['0x1'] = elite('Named'); local before = #wow.sounds
+	wow.hover('0x1'); wow.hover('0x1'); equal(#wow.sounds, before + 1)
+end)
+test('hover never touches the sound effects setting and has its own sound choice', function()
+	start()
+	wow.spawn('0x1', elite('Pinged')); wow.run(1) -- the alarm itself restarts the effects
+	local touched
+	function SetCVar() touched = true end
+	unitscan.settings.hover_sound = 'ping'; wow.hover('0x1')
+	equal(touched, nil); equal(string.find(wow.sounds[#wow.sounds], 'MapPing') ~= nil, true)
+	unitscan.settings.hover_sound = 'none'; wow.run(31); local count = #wow.sounds; wow.hover('0x1'); equal(#wow.sounds, count)
+end)
+test('hover settings: volume slider is greyed out without ClassicAPI', function()
+	start()
+	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	equal(wow.has_text('Needs ClassicAPI: install it from the OctoWoW launcher.'), true)
+	equal(wow.has_text('Sound when I hover a dangerous mob'), true)
+end)
+
 if arg[1] then
 	tests[arg[1]]()
 	return

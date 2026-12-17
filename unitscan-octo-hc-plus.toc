@@ -15,5 +15,6 @@ info.lua
 distance.lua
 alert.lua
 detection.lua
+hover.lua
 menu.lua
 unitscan.lua

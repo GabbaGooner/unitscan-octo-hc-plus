@@ -72,22 +72,22 @@ local function dropdown(page, name, x, y, width, options, get, set)
 	tinsert(refreshers, update)
 end
 
-local function slider(page, name, text, x, y, get, set)
+-- text(value) gives the whole caption. With mod given and that client mod missing,
+-- the slider is greyed out and says what to install.
+local function slider(page, name, x, y, min, max, step, text, get, set, mod)
 	local global = 'unitscan_menu_' .. name
 	local frame = CreateFrame('Slider', global, page, 'OptionsSliderTemplate')
 	frame:SetPoint('TOPLEFT', x, y)
 	frame:SetWidth(330)
-	frame:SetMinMaxValues(0, unitscan.NEVER)
-	frame:SetValueStep(1)
+	frame:SetMinMaxValues(min, max)
+	frame:SetValueStep(step)
 	getglobal(global .. 'Low'):SetText('')
 	getglobal(global .. 'High'):SetText('')
 	local function show(value)
-		local when = value .. ' levels below me'
-		if value >= unitscan.NEVER then when = 'never' end
-		getglobal(global .. 'Text'):SetText(text .. ': ' .. when)
+		getglobal(global .. 'Text'):SetText(text(value))
 	end
 	frame:SetScript('OnValueChanged', function()
-		local value = math.floor(this:GetValue() + .5)
+		local value = math.floor(this:GetValue() / step + .5) * step
 		set(value)
 		show(value)
 	end)
@@ -96,6 +96,17 @@ local function slider(page, name, text, x, y, get, set)
 		frame:SetValue(value)
 		show(value)
 	end)
+	if mod and not unitscan.mods[mod] then
+		frame:EnableMouse(false)
+		getglobal(global .. 'Text'):SetTextColor(.5, .5, .5)
+		label(page, unitscan.mods.missing_text(mod), x, y - 24):SetTextColor(.5, .5, .5)
+	end
+end
+
+local function level_text(text)
+	return function(value)
+		return text .. ': ' .. (value >= unitscan.NEVER and 'never' or value .. ' levels below me')
+	end
 end
 
 local function build_alerts(page)
@@ -118,10 +129,10 @@ local function build_alerts(page)
 			unitscan.alert.play(unitscan.settings.sound[kind])
 		end):SetPoint('TOPLEFT', 326, y - 3)
 	end
-	slider(page, 'limit_elite', 'Ignore elites more than', 14, -212,
+	slider(page, 'limit_elite', 14, -212, 0, unitscan.NEVER, 1, level_text('Ignore elites more than'),
 		function() return unitscan.settings.limit.elite end,
 		function(value) unitscan.settings.limit.elite = value end)
-	slider(page, 'limit_rare', 'Ignore rares more than', 14, -256,
+	slider(page, 'limit_rare', 14, -256, 0, unitscan.NEVER, 1, level_text('Ignore rares more than'),
 		function() return unitscan.settings.limit.rare end,
 		function(value) unitscan.settings.limit.rare = value end)
 	checkbox(page, 'In dungeons and raids, only alert for rares and my own list', 8, -286,
@@ -142,8 +153,22 @@ local function build_visuals(page)
 	checkbox(page, 'Show an arrow pointing to the mob', 8, -96,
 		function() return unitscan.settings.arrow end,
 		function(value) unitscan.settings.arrow = value end, 'classicapi')
-	label(page, 'Alert layout', 12, -170)
-	dropdown(page, 'layout', 120, -162, 150,
+	checkbox(page, 'Sound when I hover a dangerous mob', 8, -134,
+		function() return unitscan.settings.hover end,
+		function(value) unitscan.settings.hover = value end)
+	dropdown(page, 'hover_sound', 14, -160, 130,
+		function() return unitscan.hover.SOUNDS end,
+		function() return unitscan.settings.hover_sound end,
+		function(value) unitscan.settings.hover_sound = value end)
+	style.button(page, 'Play', 46, function()
+		unitscan.hover.play(unitscan.settings.hover_sound)
+	end):SetPoint('TOPLEFT', 190, -163)
+	slider(page, 'hover_volume', 14, -206, 0, 1, .05,
+		function(value) return 'Hover volume: ' .. math.floor(value * 100 + .5) .. ' %' end,
+		function() return unitscan.settings.hover_volume end,
+		function(value) unitscan.settings.hover_volume = value end, 'classicapi')
+	label(page, 'Alert layout', 12, -262)
+	dropdown(page, 'layout', 120, -254, 150,
 		function()
 			return { { key = 'cards', label = 'Cards with portrait' }, { key = 'rows', label = 'Compact rows' } }
 		end,
@@ -152,12 +177,12 @@ local function build_visuals(page)
 			unitscan.settings.layout = value
 			unitscan.alert.refresh()
 		end)
-	style.button(page, 'Show test alert', 120, unitscan.alert.test):SetPoint('TOPLEFT', 12, -208)
+	style.button(page, 'Show test alert', 120, unitscan.alert.test):SetPoint('TOPLEFT', 12, -296)
 	style.button(page, 'Reset position', 120, function()
 		unitscan.settings.position = nil
 		unitscan.alert.apply_position()
-	end):SetPoint('TOPLEFT', 140, -208)
-	label(page, 'Hold Ctrl and drag an alert to move it.', 12, -238)
+	end):SetPoint('TOPLEFT', 140, -296)
+	label(page, 'Hold Ctrl and drag an alert to move it.', 12, -326)
 end
 
 local function time_left(seconds)

@@ -170,6 +170,7 @@ end
 wow.units.player = { name = 'Tester', level = 60, player = true }
 local function guid_of(unit)
 	if unit == 'target' then return wow.target end
+	if unit == 'mouseover' then return wow.mouseover end
 	return unit
 end
 local function get(unit) return wow.units[guid_of(unit) or ''] end
@@ -214,6 +215,11 @@ function wow.spawn(guid, unit, silent)
 	wow.units[guid] = unit
 	if not silent then wow.fire('UNIT_PORTRAIT_UPDATE_GUID', guid) end
 end
+-- The mouse moves over a unit.
+function wow.hover(guid)
+	wow.mouseover = guid
+	wow.fire('UPDATE_MOUSEOVER_UNIT')
+end
 function wow.despawn(guid)
 	wow.units[guid] = nil
 	if wow.target == guid then wow.target = nil end
@@ -233,7 +239,7 @@ function wow.start(options)
 		'GetPlayerFacing', 'C_Sound', 'UnitPosition' } do
 		_G[name] = nil
 	end
-	wow.facing, wow.played = 0, {}
+	wow.facing, wow.played, wow.mouseover = 0, {}, nil
 	if options.unitxp or options.broken_unitxp then
 		function UnitXP(command, a, b)
 			if options.broken_unitxp then error('UnitXP is broken') end
@@ -254,7 +260,9 @@ function wow.start(options)
 			if x then return x, y, z, 0 end
 		end }
 		function GetPlayerFacing() return wow.facing end
-		C_Sound = { PlaySoundWithOptions = function(kit, volume) tinsert(wow.played, { kit = kit, volume = volume }) end }
+		C_Sound = { PlaySoundWithOptions = function(params)
+			tinsert(wow.played, { kit = params.soundKitID, volume = params.volumeOverride })
+		end }
 	end
 	if options.nampower then
 		function GetNampowerVersion() return 4, 6, 2 end
