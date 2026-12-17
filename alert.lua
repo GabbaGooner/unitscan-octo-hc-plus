@@ -144,6 +144,7 @@ local function create_widget(layout)
 		frame.name:SetPoint('TOPLEFT', 10, -6)
 		frame.name:SetPoint('RIGHT', -114, 0)
 		frame.info:SetPoint('TOPLEFT', frame.name, 'BOTTOMLEFT', 0, -2)
+		frame.info:SetPoint('RIGHT', -170, 0) -- leaves room for the distance and an arrow
 		details:SetPoint('RIGHT', -30, 0)
 		mute:SetPoint('RIGHT', details, 'LEFT', -2, 0)
 		close:SetPoint('RIGHT', -3, 0)
@@ -182,7 +183,6 @@ local function fill_widget(frame, entry)
 	frame.name:SetTextColor(unpack(color))
 	frame.info:SetText(describe(entry))
 	frame:Show()
-	unitscan.distance.update(frame)
 	-- Loading a model is slow, so only do it when the card shows another mob.
 	if frame.entry ~= entry or frame.unit ~= entry.unit then
 		frame.entry = entry
@@ -198,6 +198,7 @@ local function fill_widget(frame, entry)
 			end
 		end
 	end
+	unitscan.distance.update(frame) -- after frame.entry is set
 	if entry.fresh then
 		entry.fresh = nil
 		frame.glow:SetVertexColor(unpack(color))

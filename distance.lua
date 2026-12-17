@@ -10,7 +10,7 @@ function distance.color(yards)
 	return NORMAL
 end
 
--- Cards: bottom right, next to the Info button. Rows: at the end of the info line.
+-- Cards: bottom right, next to the Info button. Rows: on the info line, left of the buttons.
 -- The right end stays free of other things, so an arrow can sit left of the text.
 function distance.attach(frame, layout)
 	frame.distance = frame:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
@@ -18,7 +18,7 @@ function distance.attach(frame, layout)
 	if layout == 'cards' then
 		frame.distance:SetPoint('BOTTOMRIGHT', -9, 13)
 	else
-		frame.distance:SetPoint('LEFT', frame.info, 'RIGHT', 8, 0)
+		frame.distance:SetPoint('BOTTOMRIGHT', -118, 7) -- left of the Mute and i buttons
 	end
 end
 

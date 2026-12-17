@@ -307,6 +307,14 @@ test('rows show the distance too', function()
 	wow.spawn('0x1', { name = 'Row', level = 55, rank = 'rare', x = 10, y = 0, z = 0 }); wow.run(1)
 	equal(distance_text('Row'), '10 yd')
 end)
+test('a reused card shows the distance of its new mob at once', function()
+	start { unitxp = true }
+	wow.spawn('0x1', { name = 'First', level = 55, rank = 'rare', x = 100, y = 0, z = 0 }); wow.run(1)
+	unitscan.alert.close('First')
+	wow.units['0x2'] = { name = 'Second', level = 55, rank = 'rare', x = 70, y = 0, z = 0 }
+	unitscan.alert.show({ name = 'Second', kind = 'rare', real_level = 55 }, '0x2')
+	equal(distance_text('Second'), '70 yd')
+end)
 
 if arg[1] then
 	tests[arg[1]]()
