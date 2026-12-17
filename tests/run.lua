@@ -192,6 +192,56 @@ test('normal mobs on the zone list alert as dangerous', function()
 	wow.spawn('0x1', { name = name, level = 55 }); wow.run(1)
 	equal(wow.alerts(), name)
 end)
+local function info_text() return _G.unitscan_info.body.text_value end
+test('the Info button shows facts, rating and dangers of that mob', function()
+	start()
+	wow.spawn('0xF1300019F6000001', { name = 'Monnos the Elder', level = 54, rank = 'rareelite' }); wow.run(1)
+	wow.click('Info', 'Monnos the Elder')
+	local text = info_text()
+	for _, part in ipairs { 'Health:|r 9,038', 'Much stronger', '2.3x health and 2.6x damage', 'Watch out for: stun, knockback',
+		'War Stomp (stun)', 'stunning them for 5 sec', 'cooldown 20 seconds', 'Trample', 'Source: OctoWoW database' } do
+		equal(string.find(text, part, 1, true) ~= nil, true)
+	end
+	equal(_G.unitscan_info.name.text_value, 'Monnos the Elder'); equal(_G.unitscan_info.model.unit_value, '0xF1300019F6000001')
+end)
+test('the rows layout has a small info button', function()
+	start(); unitscan.settings.layout = 'rows'
+	wow.spawn('0x1', rare('Magister Hawkhelm', 52)); wow.run(1)
+	wow.click('i', 'Magister Hawkhelm'); equal(string.find(info_text(), 'Multi%-Shot') ~= nil, true)
+end)
+test('missing abilities are called possibly incomplete, not harmless', function()
+	start(); SlashCmdList.UNITSCAN('info 7:XT')
+	equal(string.find(info_text(), 'may be incomplete', 1, true) ~= nil, true)
+	equal(string.find(info_text(), 'Watch out', 1, true), nil)
+end)
+test('the GUID picks the right mob when names repeat', function()
+	start()
+	unitscan_mobinfo[1] = { 'Twin', 'elite', 'Beast', 10, 10, 100, 100, 1, 2, 0, 1, 1, '', {} }
+	unitscan_mobinfo[2] = { 'Twin', 'rare', 'Beast', 50, 50, 9000, 9000, 1, 2, 0, 1, 1, '', {} }
+	equal(unitscan.info.find('Twin')[5], 50)
+	equal(unitscan.info.find('Twin', '0xF130000001000005')[5], 10)
+	equal(unitscan.info.find('Twin', '0xF130000099000005')[5], 50)
+end)
+test('each danger is listed once', function()
+	start()
+	unitscan_spells[1] = { 'Bash', '', '', 'stun' }; unitscan_spells[2] = { 'Stomp', '', '', 'stun, fear' }
+	equal(unitscan.info.dangers { 'Mob', 'elite', '', 1, 1, 1, 1, 1, 1, 0, 1, 1, '', { 1, 2 } }, 'stun, fear')
+end)
+test('/unitscan info: target, name, unknown name and no target', function()
+	start()
+	SlashCmdList.UNITSCAN('info'); equal(string.find(wow.chat[#wow.chat], 'Target a mob') ~= nil, true)
+	SlashCmdList.UNITSCAN('info Nobody Here'); equal(string.find(wow.chat[#wow.chat], 'No info about') ~= nil, true)
+	wow.spawn('0x1', elite('Azuregos', 63)); wow.target = '0x1'
+	SlashCmdList.UNITSCAN('info'); equal(string.find(info_text(), 'Extremely strong', 1, true) ~= nil, true)
+	SlashCmdList.UNITSCAN('INFO fenros'); equal(_G.unitscan_info.name.text_value, 'Fenros')
+end)
+test('every mob in the data opens without errors', function()
+	start()
+	for _, data in pairs(unitscan_mobinfo) do
+		for _, id in ipairs(data[14]) do assert(unitscan_spells[id], data[1] .. ' uses a missing spell ' .. id) end
+		unitscan.info.describe(data)
+	end
+end)
 test('every page of the settings window opens and test alerts show', function()
 	start()
 	SlashCmdList.UNITSCAN('config')

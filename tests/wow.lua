@@ -8,6 +8,7 @@ unpack = table.unpack
 format, strfind, strlower, strupper = string.format, string.find, string.lower, string.upper
 tinsert, tremove, sort = table.insert, table.remove, table.sort
 date = os.date
+string.gfind = string.gmatch
 getglobal = function(name) return _G[name] end
 LIGHTYELLOW_FONT_COLOR_CODE = ''
 UNKNOWNOBJECT, UKNOWNBEING = 'Unknown', 'Unknown Being'
@@ -22,7 +23,7 @@ for name in string.gmatch([[
 	SetMovable SetClampedToScreen StartMoving StopMovingOrSizing EnableMouse RegisterForDrag RegisterForClicks
 	SetBackdrop SetBackdropColor SetBackdropBorderColor SetID SetMinMaxValues SetValueStep SetText
 	SetTextColor SetJustifyH SetFont SetTexture SetTexCoord SetVertexColor SetBlendMode SetGradientAlpha
-	SetUnit SetCamera ClearModel]], '%S+') do
+	SetUnit SetCamera ClearModel SetScrollChild UpdateScrollChildRect SetVerticalScroll]], '%S+') do
 	METHODS[name] = function() end
 end
 local frames = {}
@@ -39,6 +40,7 @@ function METHODS:SetUnit(unit) self.unit_value = unit end
 function METHODS:SetPoint(point) assert(type(point) == 'string') end
 function METHODS:SetChecked(value) self.checked = value end
 function METHODS:GetChecked() return self.checked end
+function METHODS:GetHeight() return 100 end
 function METHODS:GetLeft() return 10 end
 function METHODS:GetTop() return 20 end
 function METHODS:GetValue() return self.value end
