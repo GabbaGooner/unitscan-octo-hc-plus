@@ -172,6 +172,13 @@ function wow.has_text(text)
 	end
 	return false
 end
+function wow.count_text(text)
+	local n = 0
+	for _, item in ipairs(objects) do
+		if item.text_value == text and visible(item) then n = n + 1 end
+	end
+	return n
+end
 -- The visible alert widget for this mob.
 function wow.widget(name)
 	for _, frame in ipairs(frames) do
@@ -302,6 +309,7 @@ function wow.start(options)
 		function GetPlayerFacing() return wow.facing end
 		C_Sound = { PlaySoundWithOptions = function(params)
 			tinsert(wow.played, { kit = params.soundKitID, volume = params.volumeOverride })
+			return not options.sound_fails
 		end }
 	end
 	if options.nampower then

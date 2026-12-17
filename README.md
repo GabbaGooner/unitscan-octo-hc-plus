@@ -47,9 +47,9 @@ The screenshots and video show the original alert. New ones will follow.
 - **Mob info** with health, damage, resistances and abilities from the OctoWoW database. It compares the mob with an ordinary one of its level and points out dangerous abilities such as stuns, fears and heals.
 - **Level limits** for elites and rares, so low-level mobs stay silent. By default, elites more than 10 levels below you are ignored.
 - **Dungeons and raids** only alert for rares and your own list. You can turn this off.
-- **Distance and arrow** on each alert show how far the mob is and in which direction.
+- **Distance and arrow** on each alert show how far the mob is and in which direction. They need Nampower (plus UnitXP and ClassicAPI) and show on real alerts only, not on "Show test alert".
 - **Symbol beside nameplates** marks dangerous mobs. It needs Nampower and nameplates turned on.
-- **Hover sound**: a soft sound when you hover a dangerous mob. It follows the same rules as alerts, stays silent in combat and plays at most every 30 seconds per mob. With ClassicAPI it has its own volume.
+- **Hover sound**: a soft sound when you hover a dangerous mob. It uses the same filters as alerts (type switches, level limit, dungeon rule, mutes), but has no repeat wait. It stays silent in combat and plays at most every 30 seconds per mob. With ClassicAPI it has its own volume.
 - **Modern look** in the style of pfUI, besides the Classic look.
 - **Profiles**: settings per character, shared settings, or a copy from another character.
 

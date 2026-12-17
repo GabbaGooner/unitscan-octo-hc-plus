@@ -18,11 +18,12 @@ local last = {} -- guid or upper case name -> GetTime()
 function hover.play(key)
 	for _, sound in ipairs(hover.SOUNDS) do
 		if sound.key == key and sound.file then
-			if unitscan.mods.classicapi then
-				C_Sound.PlaySoundWithOptions { soundKitID = sound.kit, volumeOverride = unitscan.settings.hover_volume }
-			else
-				PlaySoundFile(sound.file)
+			-- The kit IDs are unconfirmed in 1.12: when the call plays nothing, use the file.
+			local played
+			if unitscan.mods.classicapi and C_Sound and C_Sound.PlaySoundWithOptions then
+				played = C_Sound.PlaySoundWithOptions { soundKitID = sound.kit, volumeOverride = unitscan.settings.hover_volume }
 			end
+			if not played then PlaySoundFile(sound.file) end
 		end
 	end
 end
@@ -31,7 +32,7 @@ local frame = CreateFrame('Frame')
 frame:RegisterEvent('UPDATE_MOUSEOVER_UNIT')
 frame:SetScript('OnEvent', function()
 	local settings = unitscan.settings
-	if not settings.hover or UnitAffectingCombat('player') then return end
+	if not settings or not settings.hover or UnitAffectingCombat('player') then return end
 	if not unitscan.rules.danger('mouseover') then return end
 	local key = unitscan.mods.nampower and GetUnitGUID('mouseover') or strupper(UnitName('mouseover'))
 	local now = GetTime()

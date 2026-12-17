@@ -24,7 +24,17 @@ local function label(page, text, x, y, font)
 	return result
 end
 
--- With mod given and that client mod missing, the box is greyed out and says what to install.
+local function missing_mod(mod)
+	if type(mod) == 'table' then
+		for _, name in ipairs(mod) do
+			if not unitscan.mods[name] then return name end
+		end
+	elseif mod and not unitscan.mods[mod] then
+		return mod
+	end
+end
+
+-- With mod given (one key or a list) and a client mod missing, the box is greyed out and names the first missing one.
 local function checkbox(page, text, x, y, get, set, mod)
 	local box = CreateFrame('CheckButton', nil, page, 'UICheckButtonTemplate')
 	style.checkbox(box)
@@ -35,10 +45,11 @@ local function checkbox(page, text, x, y, get, set, mod)
 	box:SetScript('OnClick', function()
 		set(this:GetChecked() and true or false)
 	end)
-	if mod and not unitscan.mods[mod] then
+	local missing = missing_mod(mod)
+	if missing then
 		box:Disable()
 		if caption then caption:SetTextColor(.5, .5, .5) end
-		label(page, unitscan.mods.missing_text(mod), x + 28, y - 22):SetTextColor(.5, .5, .5)
+		label(page, unitscan.mods.missing_text(missing), x + 28, y - 22):SetTextColor(.5, .5, .5)
 		tinsert(refreshers, function() box:SetChecked(nil) end)
 		return box
 	end
@@ -153,10 +164,10 @@ local function build_visuals(page)
 		function(value) unitscan.settings.large_text = value end)
 	checkbox(page, 'Show distance to the mob', 8, -60,
 		function() return unitscan.settings.distance end,
-		function(value) unitscan.settings.distance = value end, 'unitxp')
+		function(value) unitscan.settings.distance = value end, { 'nampower', 'unitxp' })
 	checkbox(page, 'Show an arrow pointing to the mob', 8, -96,
 		function() return unitscan.settings.arrow end,
-		function(value) unitscan.settings.arrow = value end, 'classicapi')
+		function(value) unitscan.settings.arrow = value end, { 'nampower', 'classicapi' })
 	checkbox(page, 'Symbol beside nameplates (only while nameplates are shown)', 8, -132,
 		function() return unitscan.settings.nameplate end,
 		function(value) unitscan.settings.nameplate = value end, 'nampower')

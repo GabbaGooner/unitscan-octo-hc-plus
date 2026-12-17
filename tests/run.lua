@@ -310,6 +310,12 @@ test('without UnitXP there is no distance and the setting is greyed out', functi
 	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
 	equal(wow.has_text('Needs UnitXP: install it from the OctoWoW launcher.'), true)
 end)
+test('distance also needs Nampower', function()
+	start { nampower = false, unitxp = true }
+	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	-- distance, arrow (ClassicAPI is missing too, but Nampower is named first) and the nameplate symbol
+	equal(wow.count_text('Needs Nampower: install it from the OctoWoW launcher.'), 3)
+end)
 test('rows show the distance too', function()
 	start { unitxp = true }; unitscan.settings.layout = 'rows'
 	wow.spawn('0x1', { name = 'Row', level = 55, rank = 'rare', x = 10, y = 0, z = 0 }); wow.run(1)
@@ -387,6 +393,19 @@ test('with ClassicAPI the hover sound uses the volume setting', function()
 	start { classicapi = true }
 	wow.spawn('0x1', elite('Quiet')); wow.run(1); unitscan.settings.hover_volume = .25
 	wow.hover('0x1'); equal(wow.played[1].kit, 1115); equal(wow.played[1].volume, .25)
+end)
+test('hover falls back to the sound file when the kit plays nothing', function()
+	start { classicapi = true, sound_fails = true }
+	wow.spawn('0x1', elite('Quiet')); wow.run(1)
+	local before = #wow.sounds
+	wow.hover('0x1'); equal(#wow.sounds, before + 1)
+end)
+test('hover works with a partial ClassicAPI build', function()
+	start { classicapi = true }
+	C_Sound = nil
+	wow.spawn('0x1', elite('Quiet')); wow.run(1)
+	local before = #wow.sounds
+	wow.hover('0x1'); equal(#wow.sounds, before + 1)
 end)
 test('without Nampower hover is limited by name', function()
 	start { nampower = false }

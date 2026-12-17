@@ -74,6 +74,7 @@ function distance.update(frame)
 	end
 	local yards
 	if UnitExists(entry.unit) and not UnitIsDead(entry.unit) then
+		-- UnitXP's default meter subtracts both combat reaches: big mobs read closer, as intended.
 		yards = UnitXP('distanceBetween', 'player', entry.unit)
 	end
 	if yards then

@@ -51,7 +51,7 @@ end
 local frame = CreateFrame('Frame')
 local next_scan, active = 0, false
 frame:SetScript('OnUpdate', function()
-	if GetTime() < next_scan then return end
+	if not unitscan.settings or GetTime() < next_scan then return end -- settings load with VARIABLES_LOADED
 	next_scan = GetTime() + INTERVAL
 	if unitscan.settings.nameplate and unitscan.mods.nampower then
 		active = true
