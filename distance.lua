@@ -12,7 +12,7 @@ end
 
 -- Cards: bottom right, next to the Info button. Rows: on the info line, left of the buttons.
 -- In both layouts the arrow sits directly left of the text (info text is cut short for it).
-local ARROW = 'Interface\\Minimap\\Rotating-MinimapArrow' -- points up when unrotated
+local ARROW = [[Interface\AddOns\unitscan-octo-hc-plus\arrow]] -- our own texture (tools/make_arrow.py), points up
 
 -- Counter-clockwise angle of the mob from where the player faces. ClassicAPI: X is north, Y is west.
 function distance.bearing(px, py, mx, my, facing)
@@ -48,8 +48,9 @@ local function update_arrow(frame)
 	if UnitExists(entry.unit) and not UnitIsDead(entry.unit) then
 		px, py = C_PlayerInfo.UnitPosition('player')
 		local mx, my = C_PlayerInfo.UnitPosition(entry.unit)
-		if px and mx then
-			entry.bearing = distance.bearing(px, py, mx, my, GetPlayerFacing())
+		local facing = GetPlayerFacing() -- returns nothing off-world
+		if px and mx and facing then
+			entry.bearing = distance.bearing(px, py, mx, my, facing)
 			arrow:SetVertexColor(1, 1, 1)
 		else
 			px = nil

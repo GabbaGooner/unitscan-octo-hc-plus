@@ -346,6 +346,12 @@ test('the arrow works in rows and without UnitXP, and the setting turns it off',
 	near(arrow_rotation('Row'), math.pi / 2)
 	unitscan.settings.arrow = false; wow.run(1); equal(arrow_rotation('Row'), nil)
 end)
+test('no facing keeps the last arrow direction instead of failing', function()
+	start { classicapi = true }
+	wow.spawn('0x1', { name = 'North', level = 55, rank = 'rare', x = 50, y = 0, z = 0 }); wow.run(1)
+	GetPlayerFacing = function() end
+	wow.run(1); near(arrow_rotation('North'), 0)
+end)
 test('without ClassicAPI only the distance shows and the arrow setting is greyed out', function()
 	start { unitxp = true }
 	wow.spawn('0x1', { name = 'North', level = 55, rank = 'rare', x = 50, y = 0, z = 0 }); wow.run(1)
