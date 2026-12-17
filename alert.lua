@@ -280,11 +280,11 @@ local function create_flash()
 		if side == 'TOP' or side == 'BOTTOM' then
 			edge:SetPoint(side .. 'LEFT', 0, 0)
 			edge:SetPoint(side .. 'RIGHT', 0, 0)
-			edge:SetHeight(90)
+			edge:SetHeight(27)
 		else
 			edge:SetPoint('TOP' .. side, 0, 0)
 			edge:SetPoint('BOTTOM' .. side, 0, 0)
-			edge:SetWidth(90)
+			edge:SetWidth(27)
 		end
 		flash.edges[side] = edge
 	end

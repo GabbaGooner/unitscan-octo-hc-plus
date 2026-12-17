@@ -571,6 +571,17 @@ test('every quieter copy the volume can pick exists', function()
 	end
 end)
 
+test('the screen flash edges are 27 pixels deep', function()
+	start()
+	local flash = wow.all(function(o) return o.strata == 'FULLSCREEN_DIALOG' end)[1]
+	local edges = wow.all(function(o) return o.parent == flash end)
+	equal(table.getn(edges), 4)
+	for _, edge in ipairs(edges) do
+		-- top and bottom edges set the height, left and right set the width
+		equal(edge.height or edge.width, 27)
+	end
+end)
+
 if arg[1] then
 	tests[arg[1]]()
 	return
