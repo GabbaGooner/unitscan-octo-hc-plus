@@ -28,6 +28,7 @@ local DEFAULTS = {
 	distance = true,
 	arrow = true,
 	hover = true,
+	nameplate = true,
 	hover_sound = 'click',
 	hover_volume = .4, -- only with ClassicAPI
 	layout = 'cards',

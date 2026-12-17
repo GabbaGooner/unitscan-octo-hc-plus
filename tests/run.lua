@@ -408,6 +408,28 @@ test('hover settings: volume slider is greyed out without ClassicAPI', function(
 	equal(wow.has_text('Sound when I hover a dangerous mob'), true)
 end)
 
+test('nameplates of dangerous mobs get a colored symbol that follows plate reuse', function()
+	start()
+	wow.spawn('0x1', rare('Rare One')); wow.spawn('0x2', { name = 'Boar', level = 55 }); wow.run(1)
+	local plate = wow.nameplate('0x1'); local other = wow.nameplate('0x2'); wow.run(1)
+	equal(plate.unitscan_symbol.shown, true); equal(other.unitscan_symbol == nil or not other.unitscan_symbol.shown, true)
+	plate.guid = '0x2'; wow.run(1); equal(plate.unitscan_symbol.shown, false)
+	plate.guid = '0x1'; wow.run(1); equal(plate.unitscan_symbol.shown, true)
+	unitscan.mute('Rare One'); wow.run(1); equal(plate.unitscan_symbol.shown, false)
+end)
+test('symbols are hidden when the setting is turned off', function()
+	start()
+	wow.spawn('0x1', rare('Rare One')); wow.run(1)
+	local plate = wow.nameplate('0x1'); wow.run(1); equal(plate.unitscan_symbol.shown, true)
+	unitscan.settings.nameplate = false; wow.run(1); equal(plate.unitscan_symbol.shown, false)
+end)
+test('without Nampower there are no symbols and the setting is greyed out', function()
+	start { nampower = false }
+	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	equal(wow.has_text('Needs Nampower: install it from the OctoWoW launcher.'), true)
+	local plate = wow.nameplate('0x1'); wow.run(1); equal(plate.unitscan_symbol, nil)
+end)
+
 if arg[1] then
 	tests[arg[1]]()
 	return
@@ -422,3 +444,4 @@ for _, name in ipairs(order) do
 end
 print(failed == 0 and #order .. ' tests passed' or failed .. ' of ' .. #order .. ' tests failed')
 os.exit(failed == 0)
+

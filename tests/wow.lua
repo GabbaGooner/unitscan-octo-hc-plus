@@ -20,6 +20,7 @@ function time() return wow.clock end
 
 -- Frames. Only methods that exist in 1.12 are allowed, so typos fail the tests.
 local METHODS = {}
+local visible
 for name in string.gmatch([[
 	SetScript RegisterEvent SetWidth SetHeight SetPoint ClearAllPoints SetAllPoints SetFrameStrata SetAlpha
 	SetMovable SetClampedToScreen StartMoving StopMovingOrSizing EnableMouse RegisterForDrag RegisterForClicks
@@ -34,6 +35,7 @@ function METHODS:RegisterEvent(name) self.events[name] = true end
 function METHODS:Show() self.shown = true end
 function METHODS:Hide() self.shown = false end
 function METHODS:IsShown() return self.shown end
+function METHODS:IsVisible() return visible(self) end
 function METHODS:GetParent() return self.parent end
 function METHODS:GetID() return self.id end
 function METHODS:SetID(id) self.id = id end
@@ -85,9 +87,19 @@ function CreateFrame(_, name, parent, template)
 	return frame
 end
 UIParent = object()
+WorldFrame = object()
+function METHODS:GetChildren() return unpack(self.children or {}) end
+function METHODS:GetName(flag) if flag == 1 then return self.guid end return self.name end
+function wow.nameplate(guid)
+	local plate = object(WorldFrame)
+	plate.guid = guid
+	WorldFrame.children = WorldFrame.children or {}
+	tinsert(WorldFrame.children, plate)
+	return plate
+end
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) tinsert(wow.chat, msg) end }
 
-local function visible(frame)
+function visible(frame)
 	while frame do
 		if not frame.shown then return false end
 		frame = frame.parent

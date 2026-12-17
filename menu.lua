@@ -153,22 +153,25 @@ local function build_visuals(page)
 	checkbox(page, 'Show an arrow pointing to the mob', 8, -96,
 		function() return unitscan.settings.arrow end,
 		function(value) unitscan.settings.arrow = value end, 'classicapi')
-	checkbox(page, 'Sound when I hover a dangerous mob', 8, -134,
+	checkbox(page, 'Symbol beside nameplates (only while nameplates are shown)', 8, -132,
+		function() return unitscan.settings.nameplate end,
+		function(value) unitscan.settings.nameplate = value end, 'nampower')
+	checkbox(page, 'Sound when I hover a dangerous mob', 8, -170,
 		function() return unitscan.settings.hover end,
 		function(value) unitscan.settings.hover = value end)
-	dropdown(page, 'hover_sound', 14, -160, 130,
+	dropdown(page, 'hover_sound', 14, -196, 130,
 		function() return unitscan.hover.SOUNDS end,
 		function() return unitscan.settings.hover_sound end,
 		function(value) unitscan.settings.hover_sound = value end)
 	style.button(page, 'Play', 46, function()
 		unitscan.hover.play(unitscan.settings.hover_sound)
-	end):SetPoint('TOPLEFT', 190, -163)
-	slider(page, 'hover_volume', 14, -206, 0, 1, .05,
+	end):SetPoint('TOPLEFT', 190, -199)
+	slider(page, 'hover_volume', 14, -242, 0, 1, .05,
 		function(value) return 'Hover volume: ' .. math.floor(value * 100 + .5) .. ' %' end,
 		function() return unitscan.settings.hover_volume end,
 		function(value) unitscan.settings.hover_volume = value end, 'classicapi')
-	label(page, 'Alert layout', 12, -262)
-	dropdown(page, 'layout', 120, -254, 150,
+	label(page, 'Alert layout', 12, -298)
+	dropdown(page, 'layout', 120, -290, 150,
 		function()
 			return { { key = 'cards', label = 'Cards with portrait' }, { key = 'rows', label = 'Compact rows' } }
 		end,
@@ -177,12 +180,12 @@ local function build_visuals(page)
 			unitscan.settings.layout = value
 			unitscan.alert.refresh()
 		end)
-	style.button(page, 'Show test alert', 120, unitscan.alert.test):SetPoint('TOPLEFT', 12, -296)
+	style.button(page, 'Show test alert', 120, unitscan.alert.test):SetPoint('TOPLEFT', 12, -332)
 	style.button(page, 'Reset position', 120, function()
 		unitscan.settings.position = nil
 		unitscan.alert.apply_position()
-	end):SetPoint('TOPLEFT', 140, -296)
-	label(page, 'Hold Ctrl and drag an alert to move it.', 12, -326)
+	end):SetPoint('TOPLEFT', 140, -332)
+	label(page, 'Hold Ctrl and drag an alert to move it.', 12, -362)
 end
 
 local function time_left(seconds)
