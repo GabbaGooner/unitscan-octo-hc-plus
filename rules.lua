@@ -106,6 +106,15 @@ function rules.check(mob)
 	return 'alert'
 end
 
+-- Type of a unit that would set off the alarm now, for the hover sound. Unlike
+-- check, this has no repeat delay and does not change it.
+function rules.danger(unit)
+	local mob = rules.read_unit(unit)
+	if not mob.name or mob.player or mob.pet or mob.dead or not mob.attackable then return nil end
+	local kind, level = rules.classify(mob)
+	if rules.wanted(mob.name, kind, level) then return kind end
+end
+
 -- Names for the backup scan in the current zone.
 function rules.scan_names()
 	local names, seen = {}, {}

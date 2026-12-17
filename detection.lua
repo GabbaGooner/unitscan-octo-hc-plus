@@ -14,7 +14,7 @@ local SCAN_INTERVAL_OLD = 1 -- without Nampower the scan is all we have
 local SEEN_BACKOFF = 15    -- without Nampower: pause for a name after finding it
 local INACTIVE_BACKOFF = 60
 
-local has_nampower = GetNampowerVersion ~= nil and GetUnitGUID ~= nil
+local has_nampower = unitscan.mods.nampower
 local frame = CreateFrame('Frame')
 local tracked = {}  -- guid -> { key, inactive }
 local pending = {}  -- guid -> GetTime() of the event

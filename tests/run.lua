@@ -15,6 +15,20 @@ local function equal(actual, expected)
 		error('expected "' .. tostring(expected) .. '", got "' .. tostring(actual) .. '"', 2)
 	end
 end
+local function distance_text(name)
+	local frame = wow.widget(name)
+	local text = frame and frame.distance and frame.distance.text_value
+	if text and text ~= '' then return text end
+end
+local function distance_color(name) return table.concat(wow.widget(name).distance.color, ',') end
+local function near(a, b)
+	if not a or math.abs(a - b) > .001 then error('expected ' .. tostring(b) .. ', got ' .. tostring(a), 2) end
+end
+local function arrow_rotation(name)
+	local arrow = wow.widget(name).arrow
+	if arrow and arrow.shown then return arrow.rotation end
+end
+local function visible_widget(name) return wow.widget(name) end
 local function elite(name, level) return { name = name, level = level or 55, rank = 'elite' } end
 local function rare(name, level) return { name = name, level = level or 55, rank = 'rare' } end
 
@@ -273,6 +287,218 @@ test('every page of the settings window opens and test alerts show', function()
 	SlashCmdList.UNITSCAN(''); SlashCmdList.UNITSCAN('debug')
 end)
 
+test('optional mods are detected, a broken UnitXP counts as missing', function()
+	start { unitxp = true, classicapi = true }
+	equal(unitscan.mods.nampower, true); equal(unitscan.mods.unitxp, true); equal(unitscan.mods.classicapi, true)
+	equal(unitscan.mods.missing_text('classicapi'), 'Needs ClassicAPI: install it from the OctoWoW launcher.')
+	start { nampower = false, broken_unitxp = true }
+	equal(unitscan.mods.nampower, false); equal(unitscan.mods.unitxp, false); equal(unitscan.mods.classicapi, false)
+end)
+
+test('cards show the distance, colored by how close the mob is', function()
+	start { unitxp = true }
+	wow.spawn('0x1', { name = 'Far', level = 55, rank = 'rare', x = 100, y = 0, z = 0 }); wow.run(1)
+	equal(distance_text('Far'), '100 yd')
+	wow.units['0x1'].x = 45; wow.run(1); equal(distance_color('Far'), '1,0.6,0.18')
+	wow.units['0x1'].x = 20; wow.run(1); equal(distance_color('Far'), '1,0.25,0.2')
+	wow.despawn('0x1'); wow.run(1)
+	equal(distance_text('Far'), '20 yd'); equal(distance_color('Far'), '0.5,0.5,0.5')
+end)
+test('without UnitXP there is no distance and the setting is greyed out', function()
+	start { db = { characters = { ['Tester - OctoWoW'] = { distance = true } } } }
+	wow.spawn('0x1', rare('Near')); wow.run(1); equal(distance_text('Near'), nil)
+	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	equal(wow.has_text('Needs UnitXP: install it from the OctoWoW launcher.'), true)
+end)
+test('distance also needs Nampower', function()
+	start { nampower = false, unitxp = true }
+	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	-- distance, arrow (ClassicAPI is missing too, but Nampower is named first) and the nameplate symbol
+	equal(wow.count_text('Needs Nampower: install it from the OctoWoW launcher.'), 3)
+end)
+test('rows show the distance too', function()
+	start { unitxp = true }; unitscan.settings.layout = 'rows'
+	wow.spawn('0x1', { name = 'Row', level = 55, rank = 'rare', x = 10, y = 0, z = 0 }); wow.run(1)
+	equal(distance_text('Row'), '10 yd')
+end)
+test('a reused card shows the distance of its new mob at once', function()
+	start { unitxp = true }
+	wow.spawn('0x1', { name = 'First', level = 55, rank = 'rare', x = 100, y = 0, z = 0 }); wow.run(1)
+	unitscan.alert.close('First')
+	wow.units['0x2'] = { name = 'Second', level = 55, rank = 'rare', x = 70, y = 0, z = 0 }
+	unitscan.alert.show({ name = 'Second', kind = 'rare', real_level = 55 }, '0x2')
+	equal(distance_text('Second'), '70 yd')
+end)
+
+test('bearing: ahead, left, behind and right', function()
+	start()
+	local b = unitscan.distance.bearing
+	near(b(0, 0, 10, 0, 0), 0); near(b(0, 0, 0, 10, 0), math.pi / 2)
+	near(b(0, 0, -10, 0, 0), math.pi); near(b(0, 0, 0, -10, 0), 3 * math.pi / 2)
+	near(b(0, 0, 10, 0, math.pi / 2), 3 * math.pi / 2) -- facing west, mob north: to the right
+end)
+test('the arrow follows the mob and ignores a replaced UnitPosition', function()
+	start { unitxp = true, classicapi = true }
+	UnitPosition = function() return 'broken' end -- SuperWoW's version has another shape
+	wow.spawn('0x1', { name = 'North', level = 55, rank = 'rare', x = 50, y = 0, z = 0 }); wow.run(1)
+	near(arrow_rotation('North'), 0)
+	wow.facing = math.pi / 2; wow.run(1); near(arrow_rotation('North'), 3 * math.pi / 2)
+	equal(table.concat(wow.widget('North').arrow.color, ','), '1,1,1')
+	wow.despawn('0x1'); wow.run(1); near(arrow_rotation('North'), 3 * math.pi / 2)
+	equal(table.concat(wow.widget('North').arrow.color, ','), '0.5,0.5,0.5')
+end)
+test('the arrow works in rows and without UnitXP, and the setting turns it off', function()
+	start { classicapi = true }; unitscan.settings.layout = 'rows'
+	wow.spawn('0x1', { name = 'Row', level = 55, rank = 'rare', x = 0, y = 50, z = 0 }); wow.run(1)
+	near(arrow_rotation('Row'), math.pi / 2)
+	unitscan.settings.arrow = false; wow.run(1); equal(arrow_rotation('Row'), nil)
+end)
+test('no facing keeps the last arrow direction instead of failing', function()
+	start { classicapi = true }
+	wow.spawn('0x1', { name = 'North', level = 55, rank = 'rare', x = 50, y = 0, z = 0 }); wow.run(1)
+	GetPlayerFacing = function() end
+	wow.run(1); near(arrow_rotation('North'), 0)
+end)
+test('without ClassicAPI only the distance shows and the arrow setting is greyed out', function()
+	start { unitxp = true }
+	wow.spawn('0x1', { name = 'North', level = 55, rank = 'rare', x = 50, y = 0, z = 0 }); wow.run(1)
+	equal(arrow_rotation('North'), nil); equal(distance_text('North'), '50 yd')
+	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	equal(wow.has_text('Needs ClassicAPI: install it from the OctoWoW launcher.'), true)
+end)
+
+test('hovering a dangerous mob plays the soft sound once per 30 seconds', function()
+	start()
+	wow.spawn('0x1', elite('Hovered')); wow.run(1); local before = #wow.sounds
+	wow.hover('0x1'); equal(#wow.sounds, before + 1); equal(string.find(wow.sounds[#wow.sounds], 'uChatScrollButton') ~= nil, true)
+	wow.hover('0x1'); wow.run(20); wow.hover('0x1'); equal(#wow.sounds, before + 1)
+	wow.run(11); wow.hover('0x1'); equal(#wow.sounds, before + 2)
+end)
+test('hover follows mutes, level limit and dungeon rule, not the alert repeat', function()
+	start()
+	wow.spawn('0x1', elite('Muted')); wow.spawn('0x2', elite('Low', 40)); wow.spawn('0x3', { name = 'Boar', level = 55 })
+	wow.spawn('0x5', { name = 'Friend', level = 55, rank = 'elite', friendly = true }); wow.run(1)
+	unitscan.mute('Muted'); local before = #wow.sounds
+	for _, guid in ipairs { '0x1', '0x2', '0x3', '0x5' } do wow.hover(guid) end
+	equal(#wow.sounds, before)
+	wow.instance = true; wow.spawn('0x4', elite('Trash')); wow.run(1); wow.hover('0x4'); equal(#wow.sounds, before)
+end)
+test('no hover sound in combat or when switched off', function()
+	start()
+	wow.spawn('0x1', elite('Fight')); wow.run(1); local before = #wow.sounds
+	wow.combat = true; wow.hover('0x1'); equal(#wow.sounds, before)
+	wow.combat = nil; unitscan.settings.hover = false; wow.hover('0x1'); equal(#wow.sounds, before)
+end)
+test('with ClassicAPI the hover sound uses the volume setting', function()
+	start { classicapi = true }
+	wow.spawn('0x1', elite('Quiet')); wow.run(1); unitscan.settings.hover_volume = .25
+	wow.hover('0x1'); equal(wow.played[1].kit, 1115); equal(wow.played[1].volume, .25)
+end)
+test('hover falls back to the sound file when the kit plays nothing', function()
+	start { classicapi = true, sound_fails = true }
+	wow.spawn('0x1', elite('Quiet')); wow.run(1)
+	local before = #wow.sounds
+	wow.hover('0x1'); equal(#wow.sounds, before + 1)
+end)
+test('hover works with a partial ClassicAPI build', function()
+	start { classicapi = true }
+	C_Sound = nil
+	wow.spawn('0x1', elite('Quiet')); wow.run(1)
+	local before = #wow.sounds
+	wow.hover('0x1'); equal(#wow.sounds, before + 1)
+end)
+test('without Nampower hover is limited by name', function()
+	start { nampower = false }
+	wow.units['0x1'] = elite('Named'); local before = #wow.sounds
+	wow.hover('0x1'); wow.hover('0x1'); equal(#wow.sounds, before + 1)
+end)
+test('hover never touches the sound effects setting and has its own sound choice', function()
+	start()
+	wow.spawn('0x1', elite('Pinged')); wow.run(1) -- the alarm itself restarts the effects
+	local touched
+	function SetCVar() touched = true end
+	unitscan.settings.hover_sound = 'ping'; wow.hover('0x1')
+	equal(touched, nil); equal(string.find(wow.sounds[#wow.sounds], 'MapPing') ~= nil, true)
+	unitscan.settings.hover_sound = 'none'; wow.run(31); local count = #wow.sounds; wow.hover('0x1'); equal(#wow.sounds, count)
+end)
+test('hover settings: volume slider is greyed out without ClassicAPI', function()
+	start()
+	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	equal(wow.has_text('Needs ClassicAPI: install it from the OctoWoW launcher.'), true)
+	equal(wow.has_text('Sound when I hover a dangerous mob'), true)
+end)
+
+test('nameplates of dangerous mobs get a colored symbol that follows plate reuse', function()
+	start()
+	wow.spawn('0x1', rare('Rare One')); wow.spawn('0x2', { name = 'Boar', level = 55 }); wow.run(1)
+	local plate = wow.nameplate('0x1'); local other = wow.nameplate('0x2'); wow.run(1)
+	equal(plate.unitscan_symbol.shown, true); equal(other.unitscan_symbol == nil or not other.unitscan_symbol.shown, true)
+	plate.guid = '0x2'; wow.run(1); equal(plate.unitscan_symbol.shown, false)
+	plate.guid = '0x1'; wow.run(1); equal(plate.unitscan_symbol.shown, true)
+	unitscan.mute('Rare One'); wow.run(1); equal(plate.unitscan_symbol.shown, false)
+end)
+test('symbols are hidden when the setting is turned off', function()
+	start()
+	wow.spawn('0x1', rare('Rare One')); wow.run(1)
+	local plate = wow.nameplate('0x1'); wow.run(1); equal(plate.unitscan_symbol.shown, true)
+	unitscan.settings.nameplate = false; wow.run(1); equal(plate.unitscan_symbol.shown, false)
+end)
+test('without Nampower there are no symbols and the setting is greyed out', function()
+	start { nampower = false }
+	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	equal(wow.has_text('Needs Nampower: install it from the OctoWoW launcher.'), true)
+	local plate = wow.nameplate('0x1'); wow.run(1); equal(plate.unitscan_symbol, nil)
+end)
+
+test('the modern look uses flat boxes, also after switching while alerts show', function()
+	start()
+	wow.spawn('0x1', rare('Look')); wow.run(1)
+	equal(visible_widget('Look').backdrop.edgeSize, 16)
+	unitscan.settings.look = 'modern'; unitscan.alert.refresh()
+	equal(visible_widget('Look').backdrop.edgeFile, [[Interface\BUTTONS\WHITE8X8]]); equal(wow.alerts(), 'Look')
+	wow.spawn('0x2', elite('Pulse')); wow.run(2) -- a new alert pulses its border
+	unitscan.settings.layout = 'rows'; unitscan.alert.refresh()
+	equal(visible_widget('Pulse').backdrop.edgeFile, [[Interface\BUTTONS\WHITE8X8]]); equal(wow.alerts(), 'Look, Pulse')
+	unitscan.settings.look = 'classic'; unitscan.alert.refresh()
+	equal(visible_widget('Look').backdrop.edgeSize, 16); equal(wow.alerts(), 'Look, Pulse')
+end)
+test('every window opens in the modern look', function()
+	start { db = { characters = { ['Tester - OctoWoW'] = { look = 'modern' } } } }
+	SlashCmdList.UNITSCAN('config')
+	for _, tab in ipairs { 'Visuals', 'Muted', 'Profile', 'Alerts' } do wow.click(tab) end
+	equal(_G.unitscan_settings.backdrop.edgeFile, [[Interface\BUTTONS\WHITE8X8]])
+	SlashCmdList.UNITSCAN('info Fenros'); equal(_G.unitscan_info.backdrop.edgeFile, [[Interface\BUTTONS\WHITE8X8]])
+	wow.click('Visuals'); wow.click('Show test alert'); wow.run(2); equal(wow.alerts(), 'Test rare, Test elite')
+end)
+test('the classic look leaves the templates alone', function()
+	start()
+	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	equal(_G.unitscan_settings.backdrop.edgeSize, 32)
+	equal(_G.unitscan_settingsTab1.backdrop, nil); equal(_G.unitscan_menu_layout.unitscan_bg, nil)
+end)
+test('changing the look asks for a reload of the windows', function()
+	start()
+	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	equal(wow.has_text('Windows change after a reload.'), false)
+	wow.open_menu(_G.unitscan_menu_look); wow.choose('Modern (pfUI style)')
+	equal(unitscan.settings.look, 'modern'); equal(wow.has_text('Windows change after a reload.'), true)
+	wow.click('Reload'); equal(wow.reloads, 1)
+	wow.open_menu(_G.unitscan_menu_look); wow.choose('Classic')
+	equal(wow.has_text('Windows change after a reload.'), false)
+end)
+
+local function border(name) return table.concat(wow.widget(name).border_color, ',') end
+local function kind_color(kind) return table.concat(unitscan.KIND_INFO[kind].color, ',') end
+test('the modern border pulses and ends in its own type color, also when cards shift', function()
+	start { db = { characters = { ['Tester - OctoWoW'] = { look = 'modern' } } } }
+	wow.spawn('0x1', elite('Below')); wow.run(2); equal(border('Below'), kind_color('elite'))
+	wow.spawn('0x2', rare('Fresh')); wow.run(.3)
+	equal(border('Fresh') ~= kind_color('rare'), true) -- lighter during the pulse
+	unitscan.alert.close('Fresh'); wow.run(2)
+	equal(border('Below'), kind_color('elite'))
+	wow.spawn('0x3', rare('Again')); wow.run(2); equal(border('Again'), kind_color('rare'))
+end)
+
 if arg[1] then
 	tests[arg[1]]()
 	return
@@ -287,3 +513,4 @@ for _, name in ipairs(order) do
 end
 print(failed == 0 and #order .. ' tests passed' or failed .. ' of ' .. #order .. ' tests failed')
 os.exit(failed == 0)
+

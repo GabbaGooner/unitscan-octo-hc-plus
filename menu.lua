@@ -11,6 +11,7 @@ local window
 local pages = {}
 local refreshers = {} -- update every control from the active settings
 local copy_source
+local built_look -- the look the windows were built with
 
 local function refresh()
 	for _, update in ipairs(refreshers) do update() end
@@ -23,21 +24,43 @@ local function label(page, text, x, y, font)
 	return result
 end
 
-local function checkbox(page, text, x, y, get, set)
+local function missing_mod(mod)
+	if type(mod) == 'table' then
+		for _, name in ipairs(mod) do
+			if not unitscan.mods[name] then return name end
+		end
+	elseif mod and not unitscan.mods[mod] then
+		return mod
+	end
+end
+
+-- With mod given (one key or a list) and a client mod missing, the box is greyed out and names the first missing one.
+local function checkbox(page, text, x, y, get, set, mod)
 	local box = CreateFrame('CheckButton', nil, page, 'UICheckButtonTemplate')
+	style.checkbox(box)
 	box:SetWidth(24)
 	box:SetHeight(24)
 	box:SetPoint('TOPLEFT', x, y)
-	if text then label(page, text, x + 28, y - 7) end
+	local caption = text and label(page, text, x + 28, y - 7)
 	box:SetScript('OnClick', function()
 		set(this:GetChecked() and true or false)
 	end)
+	local missing = missing_mod(mod)
+	if missing then
+		box:Disable()
+		if caption then caption:SetTextColor(.5, .5, .5) end
+		label(page, unitscan.mods.missing_text(missing), x + 28, y - 22):SetTextColor(.5, .5, .5)
+		tinsert(refreshers, function() box:SetChecked(nil) end)
+		return box
+	end
 	tinsert(refreshers, function() box:SetChecked(get() and 1 or nil) end)
+	return box
 end
 
 -- options() returns a list of { key, label }.
 local function dropdown(page, name, x, y, width, options, get, set)
 	local frame = CreateFrame('Frame', 'unitscan_menu_' .. name, page, 'UIDropDownMenuTemplate')
+	style.dropdown(frame)
 	frame:SetPoint('TOPLEFT', x - 16, y)
 	local function update()
 		local text = ''
@@ -63,22 +86,23 @@ local function dropdown(page, name, x, y, width, options, get, set)
 	tinsert(refreshers, update)
 end
 
-local function slider(page, name, text, x, y, get, set)
+-- text(value) gives the whole caption. With mod given and that client mod missing,
+-- the slider is greyed out and says what to install.
+local function slider(page, name, x, y, min, max, step, text, get, set, mod)
 	local global = 'unitscan_menu_' .. name
 	local frame = CreateFrame('Slider', global, page, 'OptionsSliderTemplate')
+	style.slider(frame)
 	frame:SetPoint('TOPLEFT', x, y)
 	frame:SetWidth(330)
-	frame:SetMinMaxValues(0, unitscan.NEVER)
-	frame:SetValueStep(1)
+	frame:SetMinMaxValues(min, max)
+	frame:SetValueStep(step)
 	getglobal(global .. 'Low'):SetText('')
 	getglobal(global .. 'High'):SetText('')
 	local function show(value)
-		local when = value .. ' levels below me'
-		if value >= unitscan.NEVER then when = 'never' end
-		getglobal(global .. 'Text'):SetText(text .. ': ' .. when)
+		getglobal(global .. 'Text'):SetText(text(value))
 	end
 	frame:SetScript('OnValueChanged', function()
-		local value = math.floor(this:GetValue() + .5)
+		local value = math.floor(this:GetValue() / step + .5) * step
 		set(value)
 		show(value)
 	end)
@@ -87,6 +111,17 @@ local function slider(page, name, text, x, y, get, set)
 		frame:SetValue(value)
 		show(value)
 	end)
+	if mod and not unitscan.mods[mod] then
+		frame:EnableMouse(false)
+		getglobal(global .. 'Text'):SetTextColor(.5, .5, .5)
+		label(page, unitscan.mods.missing_text(mod), x, y - 24):SetTextColor(.5, .5, .5)
+	end
+end
+
+local function level_text(text)
+	return function(value)
+		return text .. ': ' .. (value >= unitscan.NEVER and 'never' or value .. ' levels below me')
+	end
 end
 
 local function build_alerts(page)
@@ -109,10 +144,10 @@ local function build_alerts(page)
 			unitscan.alert.play(unitscan.settings.sound[kind])
 		end):SetPoint('TOPLEFT', 326, y - 3)
 	end
-	slider(page, 'limit_elite', 'Ignore elites more than', 14, -212,
+	slider(page, 'limit_elite', 14, -212, 0, unitscan.NEVER, 1, level_text('Ignore elites more than'),
 		function() return unitscan.settings.limit.elite end,
 		function(value) unitscan.settings.limit.elite = value end)
-	slider(page, 'limit_rare', 'Ignore rares more than', 14, -256,
+	slider(page, 'limit_rare', 14, -256, 0, unitscan.NEVER, 1, level_text('Ignore rares more than'),
 		function() return unitscan.settings.limit.rare end,
 		function(value) unitscan.settings.limit.rare = value end)
 	checkbox(page, 'In dungeons and raids, only alert for rares and my own list', 8, -286,
@@ -127,8 +162,31 @@ local function build_visuals(page)
 	checkbox(page, 'Large text for rares and bosses', 8, -34,
 		function() return unitscan.settings.large_text end,
 		function(value) unitscan.settings.large_text = value end)
-	label(page, 'Alert layout', 12, -78)
-	dropdown(page, 'layout', 120, -70, 150,
+	checkbox(page, 'Show distance to the mob', 8, -60,
+		function() return unitscan.settings.distance end,
+		function(value) unitscan.settings.distance = value end, { 'nampower', 'unitxp' })
+	checkbox(page, 'Show an arrow pointing to the mob', 8, -96,
+		function() return unitscan.settings.arrow end,
+		function(value) unitscan.settings.arrow = value end, { 'nampower', 'classicapi' })
+	checkbox(page, 'Symbol beside nameplates (only while nameplates are shown)', 8, -132,
+		function() return unitscan.settings.nameplate end,
+		function(value) unitscan.settings.nameplate = value end, 'nampower')
+	checkbox(page, 'Sound when I hover a dangerous mob', 8, -170,
+		function() return unitscan.settings.hover end,
+		function(value) unitscan.settings.hover = value end)
+	dropdown(page, 'hover_sound', 14, -196, 130,
+		function() return unitscan.hover.SOUNDS end,
+		function() return unitscan.settings.hover_sound end,
+		function(value) unitscan.settings.hover_sound = value end)
+	style.button(page, 'Play', 46, function()
+		unitscan.hover.play(unitscan.settings.hover_sound)
+	end):SetPoint('TOPLEFT', 190, -199)
+	slider(page, 'hover_volume', 14, -242, 0, 1, .05,
+		function(value) return 'Hover volume: ' .. math.floor(value * 100 + .5) .. ' %' end,
+		function() return unitscan.settings.hover_volume end,
+		function(value) unitscan.settings.hover_volume = value end, 'classicapi')
+	label(page, 'Alert layout', 12, -284)
+	dropdown(page, 'layout', 14, -296, 130,
 		function()
 			return { { key = 'cards', label = 'Cards with portrait' }, { key = 'rows', label = 'Compact rows' } }
 		end,
@@ -137,12 +195,36 @@ local function build_visuals(page)
 			unitscan.settings.layout = value
 			unitscan.alert.refresh()
 		end)
-	style.button(page, 'Show test alert', 120, unitscan.alert.test):SetPoint('TOPLEFT', 12, -116)
-	style.button(page, 'Reset position', 120, function()
+	label(page, 'Look', 198, -284)
+	dropdown(page, 'look', 200, -296, 130,
+		function()
+			return { { key = 'classic', label = 'Classic' }, { key = 'modern', label = 'Modern (pfUI style)' } }
+		end,
+		function() return unitscan.settings.look end,
+		function(value)
+			unitscan.settings.look = value
+			unitscan.alert.refresh()
+			refresh()
+		end)
+	style.button(page, 'Show test alert', 110, unitscan.alert.test):SetPoint('TOPLEFT', 12, -328)
+	style.button(page, 'Reset position', 100, function()
 		unitscan.settings.position = nil
 		unitscan.alert.apply_position()
-	end):SetPoint('TOPLEFT', 140, -116)
-	label(page, 'Hold Ctrl and drag an alert to move it.', 12, -146)
+	end):SetPoint('TOPLEFT', 128, -328)
+	label(page, 'Ctrl-drag to move alerts.', 236, -334)
+	-- The windows are built once, so a new look reaches them only after a reload.
+	local notice = label(page, 'Windows change after a reload.', 12, -360)
+	local reload = style.button(page, 'Reload', 70, function() ReloadUI() end)
+	reload:SetPoint('TOPLEFT', 190, -354)
+	tinsert(refreshers, function()
+		if unitscan.settings.look ~= built_look then
+			notice:Show()
+			reload:Show()
+		else
+			notice:Hide()
+			reload:Hide()
+		end
+	end)
 end
 
 local function time_left(seconds)
@@ -156,6 +238,7 @@ end
 local function build_muted(page)
 	local empty = label(page, 'No muted mobs. Use the Mute button on an alert.', 12, -12)
 	local scroll = CreateFrame('ScrollFrame', 'unitscan_menu_muted', page, 'FauxScrollFrameTemplate')
+	style.scrollbar(scroll)
 	scroll:SetPoint('TOPLEFT', 0, -4)
 	scroll:SetWidth(346)
 	scroll:SetHeight(MUTED_ROWS * MUTED_HEIGHT)
@@ -254,6 +337,7 @@ local function select_tab(index)
 end
 
 local function create()
+	built_look = unitscan.settings.look
 	window = CreateFrame('Frame', 'unitscan_settings', UIParent)
 	window:Hide()
 	window:SetWidth(WIDTH)
@@ -276,13 +360,16 @@ local function create()
 		pages[i] = page
 
 		local tab = CreateFrame('Button', 'unitscan_settingsTab' .. i, window, 'CharacterFrameTabButtonTemplate')
+		style.tab(tab)
 		tab:SetID(i)
 		tab:SetText(name)
 		tab:SetScript('OnClick', function() select_tab(this:GetID()) end)
+		-- Classic tabs overlap each other and the window edge; flat ones sit side by side below it.
+		local modern = style.modern()
 		if i == 1 then
-			tab:SetPoint('TOPLEFT', window, 'BOTTOMLEFT', 14, 6)
+			tab:SetPoint('TOPLEFT', window, 'BOTTOMLEFT', modern and 0 or 14, modern and -2 or 6)
 		else
-			tab:SetPoint('LEFT', 'unitscan_settingsTab' .. (i - 1), 'RIGHT', -14, 0)
+			tab:SetPoint('LEFT', 'unitscan_settingsTab' .. (i - 1), 'RIGHT', modern and 2 or -14, 0)
 		end
 		PanelTemplates_TabResize(0, tab)
 	end

@@ -1,6 +1,8 @@
 -- A small simulated 1.12 client, enough to run the addon outside the game.
 local wow = { now = 1000, clock = 1700000000, units = {}, chat = {}, sounds = {}, switches = 0, zone = 'Azshara' }
 
+math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
+
 -- Lua 5.0 names that newer versions dropped, and the globals the client adds.
 table.getn = function(t) return #t end
 math.mod = math.fmod
@@ -18,12 +20,15 @@ function time() return wow.clock end
 
 -- Frames. Only methods that exist in 1.12 are allowed, so typos fail the tests.
 local METHODS = {}
+local visible
 for name in string.gmatch([[
 	SetScript RegisterEvent SetWidth SetHeight SetPoint ClearAllPoints SetAllPoints SetFrameStrata SetAlpha
 	SetMovable SetClampedToScreen StartMoving StopMovingOrSizing EnableMouse RegisterForDrag RegisterForClicks
 	SetBackdrop SetBackdropColor SetBackdropBorderColor SetID SetMinMaxValues SetValueStep SetText
 	SetTextColor SetJustifyH SetFont SetTexture SetTexCoord SetVertexColor SetBlendMode SetGradientAlpha
-	SetUnit SetCamera ClearModel SetScrollChild UpdateScrollChildRect SetVerticalScroll]], '%S+') do
+	Disable Enable SetUnit SetCamera ClearModel SetScrollChild UpdateScrollChildRect SetVerticalScroll
+	SetNormalTexture SetPushedTexture SetHighlightTexture SetDisabledTexture SetCheckedTexture SetThumbTexture
+	SetFontString SetFrameLevel]], '%S+') do
 	METHODS[name] = function() end
 end
 local frames = {}
@@ -31,13 +36,23 @@ function METHODS:SetScript(name, handler) self.scripts[name] = handler end
 function METHODS:RegisterEvent(name) self.events[name] = true end
 function METHODS:Show() self.shown = true end
 function METHODS:Hide() self.shown = false end
+function METHODS:IsShown() return self.shown end
+function METHODS:IsVisible() return visible(self) end
 function METHODS:GetParent() return self.parent end
 function METHODS:GetID() return self.id end
 function METHODS:SetID(id) self.id = id end
+function METHODS:SetVertexColor(...) self.color = { ... } end
 function METHODS:SetText(text) self.text_value = text end
-function METHODS:SetTextColor(...) assert(select('#', ...) >= 3) end
+function METHODS:SetTextColor(...) assert(select('#', ...) >= 3); self.color = { ... } end
 function METHODS:SetUnit(unit) self.unit_value = unit end
 function METHODS:SetPoint(point) assert(type(point) == 'string') end
+function METHODS:SetBackdrop(backdrop) self.backdrop = backdrop end
+function METHODS:SetBackdropBorderColor(...) self.border_color = { ... } end
+function METHODS:GetRegions() end
+function METHODS:GetThumbTexture() return self.thumb end
+function METHODS:GetFrameLevel() return 1 end
+function METHODS:GetScript(name) return self.scripts[name] end
+function METHODS:GetFont() return [[Fonts\FRIZQT__.TTF]], 12 end
 function METHODS:SetChecked(value) self.checked = value end
 function METHODS:GetChecked() return self.checked end
 -- Text is 12 pixels a line; other frames keep the height they were given.
@@ -57,30 +72,61 @@ function METHODS:SetValue(value)
 	self.value = value
 	if self.scripts.OnValueChanged then wow.call(self, 'OnValueChanged') end
 end
+local objects = {} -- every frame, texture and text, for wow.has_text
 local function object(parent)
-	return setmetatable({ scripts = {}, events = {}, shown = true, parent = parent }, {
+	local result = setmetatable({ scripts = {}, events = {}, shown = true, parent = parent }, {
 		__index = function(_, key)
 			if METHODS[key] then return METHODS[key] end
 			if string.find(key, '^[A-Z]') then error('not a known 1.12 method: ' .. key, 2) end
 		end,
 	})
+	tinsert(objects, result)
+	return result
 end
 function METHODS:CreateTexture() return object(self) end
 function METHODS:CreateFontString() return object(self) end
-function CreateFrame(_, name, parent, template)
+-- Named children of the templates we use, as far as the addon reaches them by name.
+local CHILDREN = {
+	OptionsSliderTemplate = { 'Low', 'High', 'Text' },
+	UIDropDownMenuTemplate = { 'Left', 'Middle', 'Right', 'Text', 'Icon', 'Button=' },
+	CharacterFrameTabButtonTemplate = { 'Left', 'Middle', 'Right', 'LeftDisabled', 'MiddleDisabled', 'RightDisabled' },
+	UIPanelScrollFrameTemplate = { 'ScrollBar=', 'ScrollBarScrollUpButton=', 'ScrollBarScrollDownButton=' },
+	FauxScrollFrameTemplate = { 'ScrollBar=', 'ScrollBarScrollUpButton=', 'ScrollBarScrollDownButton=' },
+}
+function CreateFrame(kind, name, parent, template)
 	local frame = object(parent)
 	tinsert(frames, frame)
-	if name then _G[name] = frame end
-	if template == 'UIPanelScrollFrameTemplate' then _G[name .. 'ScrollBar'] = object(frame) end
-	if template == 'OptionsSliderTemplate' then
-		for _, part in ipairs { 'Low', 'High', 'Text' } do _G[name .. part] = object(frame) end
+	if name then _G[name] = frame; frame.global_name = name end
+	if kind == 'Slider' then frame.thumb = object(frame) end
+	for _, part in ipairs(CHILDREN[template] or {}) do
+		local _, _, child, is_frame = string.find(part, '^(%a+)(=?)$')
+		if is_frame == '=' then
+			CreateFrame(child == 'ScrollBar' and 'Slider' or 'Button', name .. child, frame)
+		else
+			_G[name .. child] = object(frame)
+		end
 	end
 	return frame
 end
+-- Font objects of the game, for SetFont.
+for _, name in ipairs { 'GameFontNormal', 'GameFontNormalSmall', 'GameFontNormalLarge', 'GameFontHighlight',
+	'GameFontHighlightSmall' } do
+	_G[name] = object()
+end
 UIParent = object()
+WorldFrame = object()
+function METHODS:GetChildren() return unpack(self.children or {}) end
+function METHODS:GetName(flag) if flag == 1 then return self.guid end return self.global_name end
+function wow.nameplate(guid)
+	local plate = object(WorldFrame)
+	plate.guid = guid
+	WorldFrame.children = WorldFrame.children or {}
+	tinsert(WorldFrame.children, plate)
+	return plate
+end
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, msg) tinsert(wow.chat, msg) end }
 
-local function visible(frame)
+function visible(frame)
 	while frame do
 		if not frame.shown then return false end
 		frame = frame.parent
@@ -119,6 +165,26 @@ function wow.click(label, parent_name)
 	end
 	error('no visible button: ' .. label)
 end
+-- Is there a visible object with exactly this text?
+function wow.has_text(text)
+	for _, item in ipairs(objects) do
+		if item.text_value == text and visible(item) then return true end
+	end
+	return false
+end
+function wow.count_text(text)
+	local n = 0
+	for _, item in ipairs(objects) do
+		if item.text_value == text and visible(item) then n = n + 1 end
+	end
+	return n
+end
+-- The visible alert widget for this mob.
+function wow.widget(name)
+	for _, frame in ipairs(frames) do
+		if frame.entry and frame.entry.name == name and visible(frame) then return frame end
+	end
+end
 -- Names on visible alerts, top to bottom.
 function wow.alerts()
 	local names = {}
@@ -134,6 +200,7 @@ for _, name in ipairs { 'PanelTemplates_SetTab', 'PanelTemplates_SetNumTabs', 'P
 	_G[name] = function() end
 end
 function FauxScrollFrame_GetOffset() return 0 end
+function ReloadUI() wow.reloads = (wow.reloads or 0) + 1 end
 function UIDropDownMenu_SetText(text, frame) frame.text_value = text end
 function UIDropDownMenu_Initialize(frame, init) frame.init = init; init() end
 function UIDropDownMenu_AddButton(info) tinsert(wow.menu or {}, info) end
@@ -150,6 +217,7 @@ end
 wow.units.player = { name = 'Tester', level = 60, player = true }
 local function guid_of(unit)
 	if unit == 'target' then return wow.target end
+	if unit == 'mouseover' then return wow.mouseover end
 	return unit
 end
 local function get(unit) return wow.units[guid_of(unit) or ''] end
@@ -194,12 +262,56 @@ function wow.spawn(guid, unit, silent)
 	wow.units[guid] = unit
 	if not silent then wow.fire('UNIT_PORTRAIT_UPDATE_GUID', guid) end
 end
+-- The mouse moves over a unit.
+function wow.hover(guid)
+	wow.mouseover = guid
+	wow.fire('UPDATE_MOUSEOVER_UNIT')
+end
 function wow.despawn(guid)
 	wow.units[guid] = nil
 	if wow.target == guid then wow.target = nil end
 end
 
+-- Position of a unit in yards; only the player has one by default.
+local function position(unit)
+	local u = get(unit)
+	if not u then return end
+	if unit == 'player' then return u.x or 0, u.y or 0, u.z or 0 end
+	if u.x then return u.x, u.y or 0, u.z or 0 end
+end
+
 function wow.start(options)
+	-- The addon files are loaded again on every start, so forget the mods of the last one.
+	for _, name in ipairs { 'GetNampowerVersion', 'GetUnitField', 'GetUnitGUID', 'UnitXP', 'C_PlayerInfo',
+		'GetPlayerFacing', 'C_Sound', 'UnitPosition' } do
+		_G[name] = nil
+	end
+	wow.facing, wow.played, wow.mouseover = 0, {}, nil
+	if options.unitxp or options.broken_unitxp then
+		function UnitXP(command, a, b)
+			if options.broken_unitxp then error('UnitXP is broken') end
+			if command == 'nop' then return true end
+			if command == 'distanceBetween' then
+				local x1, y1, z1 = position(a)
+				local x2, y2, z2 = position(b)
+				if not x1 or not x2 then return nil end
+				return math.sqrt((x1 - x2) ^ 2 + (y1 - y2) ^ 2 + (z1 - z2) ^ 2)
+			end
+		end
+	end
+	METHODS.SetRotation = nil
+	if options.classicapi then
+		function METHODS:SetRotation(value) self.rotation = value end
+		C_PlayerInfo = { UnitPosition = function(unit)
+			local x, y, z = position(unit)
+			if x then return x, y, z, 0 end
+		end }
+		function GetPlayerFacing() return wow.facing end
+		C_Sound = { PlaySoundWithOptions = function(params)
+			tinsert(wow.played, { kit = params.soundKitID, volume = params.volumeOverride })
+			return not options.sound_fails
+		end }
+	end
 	if options.nampower then
 		function GetNampowerVersion() return 4, 6, 2 end
 		function GetUnitField(unit, field) return field == 'npcFlags' and get(unit).npc_flags or 0 end
