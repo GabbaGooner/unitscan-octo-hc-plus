@@ -385,8 +385,8 @@ test('without ClassicAPI only the distance shows and the arrow setting is greyed
 	start { unitxp = true }
 	wow.spawn('0x1', { name = 'North', level = 55, rank = 'rare', x = 50, y = 0, z = 0 }); wow.run(1)
 	equal(arrow_rotation('North'), nil); equal(distance_text('North'), '50 yd')
-	SlashCmdList.UNITSCAN('config'); wow.click('Sounds')
-	equal(wow.has_text('Needs ClassicAPI: install it from the OctoWoW launcher.'), true)
+	SlashCmdList.UNITSCAN('config'); wow.click('Display')
+	equal(wow.count_text('Needs ClassicAPI: install it from the OctoWoW launcher.'), 1)
 end)
 
 test('hovering a dangerous mob plays the soft sound once per 30 seconds', function()
