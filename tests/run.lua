@@ -199,7 +199,7 @@ test('the Info button shows facts, rating and dangers of that mob', function()
 	wow.click('Info', 'Monnos the Elder')
 	local text = info_text()
 	for _, part in ipairs { 'Health:|r 9,038', 'Much stronger', '2.3x health and 2.6x damage', 'Watch out for: stun, knockback',
-		'War Stomp (stun)', 'stunning them for 5 sec', 'cooldown 20 seconds', 'Trample', 'Source: OctoWoW database' } do
+		'War Stomp (stun, knockback)', 'stunning them for 5 sec', 'cooldown 20 seconds', 'Trample', 'Source: OctoWoW database' } do
 		equal(string.find(text, part, 1, true) ~= nil, true)
 	end
 	equal(_G.unitscan_info.name.text_value, 'Monnos the Elder'); equal(_G.unitscan_info.model.unit_value, '0xF1300019F6000001')
@@ -226,6 +226,13 @@ test('each danger is listed once', function()
 	start()
 	unitscan_spells[1] = { 'Bash', '', '', 'stun' }; unitscan_spells[2] = { 'Stomp', '', '', 'stun, fear' }
 	equal(unitscan.info.dangers { 'Mob', 'elite', '', 1, 1, 1, 1, 1, 1, 0, 1, 1, '', { 1, 2 } }, 'stun, fear')
+end)
+test('the data tags heals, polymorphs, triggered stuns, poisons and disarms', function()
+	start()
+	for id, tags in pairs { [1026] = 'heal', [851] = 'polymorph', [8716] = 'stun', [3358] = 'poison', [6713] = 'disarm',
+		[20989] = 'sleep', [17820] = 'less healing', [15744] = '' } do
+		equal(unitscan_spells[id][4], tags)
+	end
 end)
 test('/unitscan info: target, name, unknown name and no target', function()
 	start()

@@ -27,7 +27,23 @@ DANGERS = [
     ("disorient", r"Aura #5:"), ("root", r"Aura #26:"), ("heal", r"\((10|67)\) |Aura #8:"),
     ("less healing", r"Aura #118:"), ("interrupt", r"\(68\) "), ("drains mana", r"\((8|62)\) |Aura #64:"),
     ("knockback", r"\(98\) "), ("summon", r"\((28|41|42|56|73|74|87|88|89|90|93|97|112)\) Summon"),
+    ("polymorph", r"Aura #(56|60):"), ("disarm", r"Aura #67:"),
 ]
+# The mechanic the database lists for a spell.
+MECHANICS = {
+    "stunned": "stun", "fleeing": "fear", "horrified": "fear", "silenced": "silence",
+    "rooted": "root", "charmed": "charm", "polymorphed": "polymorph", "asleep": "sleep", "disarmed": "disarm",
+    "shackled": "stun", "banished": "stun", "disoriented": "disorient",
+}
+# Some spells only show their effect in the text, for example when it comes from a triggered spell.
+WORDS = [
+    ("stun", r"\bstun"), ("fear", r"\b(fear|flee|run in fear|horrif)"), ("silence", r"\bsilenc"),
+    ("polymorph", r"\b(polymorph|sheep|transforms? the enemy)"), ("sleep", r"\b(sleep|asleep)\b"),
+    ("root", r"\b(roots?|rooted|immobiliz)"), ("disarm", r"\bdisarm"), ("charm", r"\b(charm|mind control|controls the)"),
+    ("heal", r"\bheal(s|ing)?\b(?! (taken|done|received|effects))"), ("poison", r"\bpoison"), ("knockback", r"\bknock(s|ing)? (it|them|the enemy|enemies)? ?back"),
+    ("less healing", r"healing (taken|received|done) .{0,20}reduc|reduc.{0,30}healing"),
+]
+ORDER = [tag for tag, _ in DANGERS] + ["poison", "sleep"]
 
 
 def number(text):
@@ -98,10 +114,20 @@ def parse_spell(page):
     details = re.sub(r"if \(Browser.*", "", details)
     effects = details[details.index("Effect"):] if "Effect" in details else ""
     only_self = "(Self Only)" in details and "Radius" not in effects
-    tags = [tag for tag, pattern in DANGERS if re.search(pattern, effects)
-            and not (only_self and tag not in ("heal", "summon"))]
-    if "Dispel type Poison" in details and "Periodic Damage" in effects:
-        tags.append("poison")
+    found = {tag for tag, pattern in DANGERS if re.search(pattern, effects)}
+    mechanic = re.search(r"Mechanic (\w+)", details)
+    if mechanic and mechanic[1] in MECHANICS:
+        found.add(MECHANICS[mechanic[1]])
+    found |= {tag for tag, pattern in WORDS if re.search(pattern, description, re.I)}
+    if "Dispel type Poison" in details:
+        found.add("poison")
+    if "sleep" in found:
+        found.discard("stun")
+    if "stun" in found:
+        found.discard("disorient")
+    if "polymorph" in found:
+        found -= {"disorient", "silence"}
+    tags = [tag for tag in ORDER if tag in found and not (only_self and tag not in ("heal", "summon"))]
     facts = [re.search(pattern, details) for pattern in (r"Cast time (.+?) Cooldown", r"Cooldown (.+?) Category")]
     cast, cooldown = [match[1] if match else "" for match in facts]
     timing = []

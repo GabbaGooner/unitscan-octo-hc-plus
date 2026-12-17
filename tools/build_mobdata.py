@@ -31,7 +31,10 @@ def fetch(cache, name, url):
         request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (mob data script)"})
         try:
             with urllib.request.urlopen(request, timeout=40) as response:
-                path.write_bytes(response.read())
+                page = response.read()
+            if b"bf-v2-form" in page or b"Verifying your browser" in page:
+                raise SystemExit("The site answered with its anti-bot check instead of the page. Try again later.")
+            path.write_bytes(page)
         except urllib.error.HTTPError as error:
             if error.code != 404:
                 raise
