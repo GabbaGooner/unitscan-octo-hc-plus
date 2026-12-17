@@ -40,7 +40,16 @@ function METHODS:SetUnit(unit) self.unit_value = unit end
 function METHODS:SetPoint(point) assert(type(point) == 'string') end
 function METHODS:SetChecked(value) self.checked = value end
 function METHODS:GetChecked() return self.checked end
-function METHODS:GetHeight() return 100 end
+-- Text is 12 pixels a line; other frames keep the height they were given.
+function METHODS:GetHeight()
+	if self.text_value then
+		local lines = 1
+		for _ in string.gfind(self.text_value, '\n') do lines = lines + 1 end
+		return lines * 12
+	end
+	return self.height or 100
+end
+function METHODS:SetHeight(height) self.height = height end
 function METHODS:GetLeft() return 10 end
 function METHODS:GetTop() return 20 end
 function METHODS:GetValue() return self.value end
@@ -62,6 +71,7 @@ function CreateFrame(_, name, parent, template)
 	local frame = object(parent)
 	tinsert(frames, frame)
 	if name then _G[name] = frame end
+	if template == 'UIPanelScrollFrameTemplate' then _G[name .. 'ScrollBar'] = object(frame) end
 	if template == 'OptionsSliderTemplate' then
 		for _, part in ipairs { 'Low', 'High', 'Text' } do _G[name .. part] = object(frame) end
 	end

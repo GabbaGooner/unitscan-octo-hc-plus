@@ -4,6 +4,9 @@ local info = unitscan.info
 local style = unitscan.style
 
 local WIDTH, HEIGHT = 370, 430
+-- Space above and below the text. The window shrinks to its text and scrolls only beyond HEIGHT.
+local TOP, BOTTOM = 98, 20
+local MAX_TEXT = HEIGHT - TOP - BOTTOM
 local RED, GOLD, GREY, WHITE = '|cffff5a4a', '|cffffd100', '|cffa8a090', '|cffffffff'
 
 -- Never worded as "safe" or "killable": the addon doesn't know class, gear or what else is nearby.
@@ -116,7 +119,7 @@ local function create()
 	window = CreateFrame('Frame', 'unitscan_info', UIParent)
 	window:SetWidth(WIDTH)
 	window:SetHeight(HEIGHT)
-	window:SetPoint('CENTER', 0, 40)
+	window:SetPoint('TOP', UIParent, 'CENTER', 0, 40 + HEIGHT / 2)
 	window:SetFrameStrata('DIALOG')
 	window:EnableMouse(true)
 	window:SetMovable(true)
@@ -136,8 +139,8 @@ local function create()
 	window.kind:SetPoint('TOPLEFT', window.name, 'BOTTOMLEFT', 0, -4)
 
 	local scroll = CreateFrame('ScrollFrame', 'unitscan_info_scroll', window, 'UIPanelScrollFrameTemplate')
-	scroll:SetPoint('TOPLEFT', 22, -98)
-	scroll:SetPoint('BOTTOMRIGHT', -42, 20)
+	scroll:SetPoint('TOPLEFT', 22, -TOP)
+	scroll.scrollBarHideable = 1
 	local page = CreateFrame('Frame', nil, scroll)
 	page:SetWidth(WIDTH - 68)
 	page:SetHeight(10)
@@ -146,6 +149,36 @@ local function create()
 	window.body:SetWidth(WIDTH - 68)
 	scroll:SetScrollChild(page)
 	window.scroll, window.page = scroll, page
+	window.bar = getglobal('unitscan_info_scrollScrollBar')
+end
+
+-- Wraps the text at the given width and returns its height.
+local function measure(width, right)
+	window.page:SetWidth(width)
+	window.body:SetWidth(width)
+	window.scroll:SetPoint('BOTTOMRIGHT', -right, BOTTOM)
+	return window.body:GetHeight()
+end
+
+-- Fits the window to its text, keeping the top edge where it is. The scrollbar shows only when needed.
+local function fit()
+	local height = measure(WIDTH - 44, 22)
+	local scrolls = height > MAX_TEXT
+	if scrolls then
+		height = measure(WIDTH - 68, 42) + 10
+		window.bar:Show()
+	else
+		window.bar:Hide()
+	end
+	window.page:SetHeight(height)
+	local top, left = window:GetTop(), window:GetLeft()
+	window:SetHeight(TOP + BOTTOM + math.min(height, MAX_TEXT))
+	if top and left then
+		window:ClearAllPoints()
+		window:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', left, top)
+	end
+	window.scroll:SetVerticalScroll(0)
+	window.scroll:UpdateScrollChildRect()
 end
 
 -- unit is optional and only used for the portrait and the exact NPC id.
@@ -174,9 +207,7 @@ function info.open(name, guid, unit)
 		window.name:SetPoint('TOPLEFT', 24, -44)
 		window.model:Hide()
 	end
-	window.page:SetHeight(window.body:GetHeight() + 10)
-	window.scroll:SetVerticalScroll(0)
-	window.scroll:UpdateScrollChildRect()
+	fit()
 end
 
 -- /unitscan info [name]: without a name, shows the current target.

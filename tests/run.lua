@@ -249,6 +249,20 @@ test('every mob in the data opens without errors', function()
 		unitscan.info.describe(data)
 	end
 end)
+test('the info window shrinks to short text and scrolls only long text', function()
+	start()
+	unitscan_mobinfo[999001] = { 'Short Mob', 'elite', '', 10, 10, 100, 100, 5, 5, 0, 1, 1, '', {} }
+	local many = {}
+	for id in pairs(unitscan_spells) do tinsert(many, id); if table.getn(many) == 30 then break end end
+	unitscan_mobinfo[999002] = { 'Long Mob', 'elite', '', 10, 10, 100, 100, 5, 5, 0, 1, 1, '', many }
+	unitscan.info.open('Short Mob')
+	local short = _G.unitscan_info.height
+	equal(short < 430, true); equal(_G.unitscan_info_scrollScrollBar.shown, false)
+	unitscan.info.open('Long Mob')
+	equal(_G.unitscan_info.height, 430); equal(_G.unitscan_info_scrollScrollBar.shown, true)
+	unitscan.info.open('Short Mob')
+	equal(_G.unitscan_info.height, short); equal(_G.unitscan_info_scrollScrollBar.shown, false)
+end)
 test('every page of the settings window opens and test alerts show', function()
 	start()
 	SlashCmdList.UNITSCAN('config')
