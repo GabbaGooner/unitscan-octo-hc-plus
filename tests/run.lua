@@ -280,11 +280,29 @@ end)
 test('every page of the settings window opens and test alerts show', function()
 	start()
 	SlashCmdList.UNITSCAN('config')
-	for _, tab in ipairs { 'Visuals', 'Muted', 'Profile', 'Alerts' } do wow.click(tab) end
-	wow.click('Play'); equal(#wow.sounds, 1)
-	wow.click('Visuals'); wow.click('Show test alert'); wow.run(1)
+	for _, tab in ipairs { 'Sounds', 'Display', 'Muted', 'Profile', 'Alerts' } do wow.click(tab) end
+	wow.click('Sounds'); wow.click('Play'); equal(#wow.sounds, 1)
+	wow.click('Display'); wow.click('Show test alert'); wow.run(1)
 	equal(wow.alerts(), 'Test rare, Test elite')
 	SlashCmdList.UNITSCAN(''); SlashCmdList.UNITSCAN('debug')
+end)
+
+test('the settings are grouped into five tabs', function()
+	start { nampower = false }
+	SlashCmdList.UNITSCAN('config')
+	for _, tab in ipairs { 'Alerts', 'Sounds', 'Display', 'Muted', 'Profile' } do wow.click(tab) end
+	wow.click('Sounds'); equal(wow.has_text('Sound when I hover a dangerous mob'), true)
+	equal(wow.has_text('Needs ClassicAPI: install it from the OctoWoW launcher.'), true)
+	wow.click('Play'); equal(#wow.sounds, 1)
+	wow.click('Display'); equal(wow.count_text('Needs Nampower: install it from the OctoWoW launcher.'), 3)
+	wow.click('Show test alert'); wow.run(1); equal(wow.alerts(), 'Test rare, Test elite')
+	wow.click('Alerts'); equal(wow.has_text('Sound when I hover a dangerous mob'), false)
+end)
+test('the alarm volume slider sets the volume', function()
+	start()
+	SlashCmdList.UNITSCAN('config'); wow.click('Sounds')
+	_G.unitscan_menu_alarm_volume:SetValue(.5); equal(unitscan.settings.alarm_volume, .5)
+	equal(wow.has_text('Alarm volume: 50%'), true)
 end)
 
 test('optional mods are detected, a broken UnitXP counts as missing', function()
@@ -307,12 +325,12 @@ end)
 test('without UnitXP there is no distance and the setting is greyed out', function()
 	start { db = { characters = { ['Tester - OctoWoW'] = { distance = true } } } }
 	wow.spawn('0x1', rare('Near')); wow.run(1); equal(distance_text('Near'), nil)
-	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	SlashCmdList.UNITSCAN('config'); wow.click('Display')
 	equal(wow.has_text('Needs UnitXP: install it from the OctoWoW launcher.'), true)
 end)
 test('distance also needs Nampower', function()
 	start { nampower = false, unitxp = true }
-	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	SlashCmdList.UNITSCAN('config'); wow.click('Display')
 	-- distance, arrow (ClassicAPI is missing too, but Nampower is named first) and the nameplate symbol
 	equal(wow.count_text('Needs Nampower: install it from the OctoWoW launcher.'), 3)
 end)
@@ -367,8 +385,8 @@ test('without ClassicAPI only the distance shows and the arrow setting is greyed
 	start { unitxp = true }
 	wow.spawn('0x1', { name = 'North', level = 55, rank = 'rare', x = 50, y = 0, z = 0 }); wow.run(1)
 	equal(arrow_rotation('North'), nil); equal(distance_text('North'), '50 yd')
-	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
-	equal(wow.has_text('Needs ClassicAPI: install it from the OctoWoW launcher.'), true)
+	SlashCmdList.UNITSCAN('config'); wow.click('Display')
+	equal(wow.count_text('Needs ClassicAPI: install it from the OctoWoW launcher.'), 1)
 end)
 
 test('hovering a dangerous mob plays the soft sound once per 30 seconds', function()
@@ -427,7 +445,7 @@ test('hover never touches the sound effects setting and has its own sound choice
 end)
 test('hover settings: volume slider is greyed out without ClassicAPI', function()
 	start()
-	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	SlashCmdList.UNITSCAN('config'); wow.click('Sounds')
 	equal(wow.has_text('Needs ClassicAPI: install it from the OctoWoW launcher.'), true)
 	equal(wow.has_text('Sound when I hover a dangerous mob'), true)
 end)
@@ -449,7 +467,7 @@ test('symbols are hidden when the setting is turned off', function()
 end)
 test('without Nampower there are no symbols and the setting is greyed out', function()
 	start { nampower = false }
-	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	SlashCmdList.UNITSCAN('config'); wow.click('Display')
 	equal(wow.has_text('Needs Nampower: install it from the OctoWoW launcher.'), true)
 	local plate = wow.nameplate('0x1'); wow.run(1); equal(plate.unitscan_symbol, nil)
 end)
@@ -469,20 +487,20 @@ end)
 test('every window opens in the modern look', function()
 	start { db = { characters = { ['Tester - OctoWoW'] = { look = 'modern' } } } }
 	SlashCmdList.UNITSCAN('config')
-	for _, tab in ipairs { 'Visuals', 'Muted', 'Profile', 'Alerts' } do wow.click(tab) end
+	for _, tab in ipairs { 'Sounds', 'Display', 'Muted', 'Profile', 'Alerts' } do wow.click(tab) end
 	equal(_G.unitscan_settings.backdrop.edgeFile, [[Interface\BUTTONS\WHITE8X8]])
 	SlashCmdList.UNITSCAN('info Fenros'); equal(_G.unitscan_info.backdrop.edgeFile, [[Interface\BUTTONS\WHITE8X8]])
-	wow.click('Visuals'); wow.click('Show test alert'); wow.run(2); equal(wow.alerts(), 'Test rare, Test elite')
+	wow.click('Display'); wow.click('Show test alert'); wow.run(2); equal(wow.alerts(), 'Test rare, Test elite')
 end)
 test('the classic look leaves the templates alone', function()
 	start()
-	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	SlashCmdList.UNITSCAN('config'); wow.click('Display')
 	equal(_G.unitscan_settings.backdrop.edgeSize, 32)
 	equal(_G.unitscan_settingsTab1.backdrop, nil); equal(_G.unitscan_menu_layout.unitscan_bg, nil)
 end)
 test('changing the look asks for a reload of the windows', function()
 	start()
-	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	SlashCmdList.UNITSCAN('config'); wow.click('Display')
 	equal(wow.has_text('Windows change after a reload.'), false)
 	wow.open_menu(_G.unitscan_menu_look); wow.choose('Modern (pfUI style)')
 	equal(unitscan.settings.look, 'modern'); equal(wow.has_text('Windows change after a reload.'), true)
@@ -501,6 +519,78 @@ test('the modern border pulses and ends in its own type color, also when cards s
 	unitscan.alert.close('Fresh'); wow.run(2)
 	equal(border('Below'), kind_color('elite'))
 	wow.spawn('0x3', rare('Again')); wow.run(2); equal(border('Again'), kind_color('rare'))
+end)
+
+test('neutral mobs alert only as rares, the own list always', function()
+	start()
+	SlashCmdList.UNITSCAN('Azuregos')
+	wow.spawn('0x1', { name = 'Thrall', level = -1, rank = 'elite', neutral = true })
+	wow.spawn('0x2', { name = 'Target Dummy', level = 55, rank = 'elite', neutral = true })
+	wow.spawn('0x6', elite('Hostile Elite'))
+	wow.run(1)
+	equal(wow.alerts(), 'Hostile Elite') -- the card list is capped, so check the plain elites first
+	wow.spawn('0x3', { name = 'Zebrian the Mad', level = 40, rank = 'rare', neutral = true })
+	wow.spawn('0x4', { name = 'Neutral Rare-Elite', level = 55, rank = 'rareelite', neutral = true })
+	wow.spawn('0x5', { name = 'Azuregos', level = -1, rank = 'worldboss', neutral = true })
+	wow.run(1)
+	equal(wow.alerts(), 'Azuregos, Neutral Rare-Elite, Zebrian the Mad')
+end)
+test('hover and nameplates follow the neutral rule', function()
+	start()
+	wow.spawn('0x1', { name = 'Grunt', level = 55, rank = 'elite', neutral = true })
+	wow.spawn('0x2', { name = 'Zebrian the Mad', level = 40, rank = 'rare', neutral = true }); wow.run(1)
+	local before = #wow.sounds
+	wow.hover('0x1'); equal(#wow.sounds, before)
+	wow.hover('0x2'); equal(#wow.sounds, before + 1)
+	local grunt, rare = wow.nameplate('0x1'), wow.nameplate('0x2'); wow.run(1)
+	equal(grunt.unitscan_symbol == nil or not grunt.unitscan_symbol.shown, true); equal(rare.unitscan_symbol.shown, true)
+end)
+
+test('the alarm volume picks a quieter copy of the horns, not of game sounds', function()
+	start()
+	unitscan.settings.alarm_volume = .3 + 1e-12 -- slider floats
+	unitscan.alert.play('wardrum'); equal(string.find(wow.sounds[#wow.sounds], [[sounds\Event_wardrum_ogre_30.ogg]], 1, true) ~= nil, true)
+	unitscan.alert.play('raidwarning'); equal(wow.sounds[#wow.sounds], [[Sound\Interface\RaidWarning.wav]])
+	unitscan.settings.alarm_volume = 1
+	unitscan.alert.play('wardrum'); equal(string.find(wow.sounds[#wow.sounds], 'sounds', 1, true), nil)
+end)
+test('out-of-range or unreadable alarm volumes are clamped or fall back to full volume', function()
+	start()
+	local horn
+	for _, sound in ipairs(unitscan.alert.SOUNDS) do
+		if sound.key == 'wardrum' then horn = sound end
+	end
+	equal(string.find(unitscan.alert.sound_file(horn, 0), '_10.ogg', 1, true) ~= nil, true)
+	equal(string.find(unitscan.alert.sound_file(horn, .04), '_10.ogg', 1, true) ~= nil, true)
+	equal(unitscan.alert.sound_file(horn, 1.5), horn.file)
+	equal(unitscan.alert.sound_file(horn, 'loud'), horn.file)
+end)
+test('an old profile without a volume plays the original horns', function()
+	start { db = { characters = { ['Tester - OctoWoW'] = { flash = true } } } }
+	equal(unitscan.settings.alarm_volume, 1)
+end)
+test('every quieter copy the volume can pick exists', function()
+	start()
+	for _, sound in ipairs(unitscan.alert.SOUNDS) do
+		for step = 1, 10 do
+			local path = unitscan.alert.sound_file(sound, step / 10)
+			if path and string.find(path, 'AddOns', 1, true) then
+				local file = string.gsub(string.gsub(path, '^.-unitscan%-octo%-hc%-plus\\', ''), '\\', '/')
+				assert(io.open(file), 'missing ' .. file)
+			end
+		end
+	end
+end)
+
+test('the screen flash edges are 27 pixels deep', function()
+	start()
+	local flash = wow.all(function(o) return o.strata == 'FULLSCREEN_DIALOG' end)[1]
+	local edges = wow.all(function(o) return o.parent == flash end)
+	equal(table.getn(edges), 4)
+	for _, edge in ipairs(edges) do
+		-- top and bottom edges set the height, left and right set the width
+		equal(edge.height or edge.width, 27)
+	end
 end)
 
 if arg[1] then

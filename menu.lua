@@ -4,7 +4,7 @@ local menu = unitscan.menu
 local style = unitscan.style
 
 local WIDTH, HEIGHT = 420, 440
-local TABS = { 'Alerts', 'Visuals', 'Muted', 'Profile' }
+local TABS = { 'Alerts', 'Sounds', 'Display', 'Muted', 'Profile' }
 local MUTED_ROWS, MUTED_HEIGHT = 12, 24
 
 local window
@@ -127,7 +127,6 @@ end
 local function build_alerts(page)
 	label(page, 'Type', 10, -4, 'GameFontNormalSmall')
 	label(page, 'Alert', 112, -4, 'GameFontNormalSmall')
-	label(page, 'Sound', 160, -4, 'GameFontNormalSmall')
 	for i, kind in ipairs(unitscan.KINDS) do
 		local kind = kind
 		local y = -18 - (i - 1) * 28
@@ -136,13 +135,6 @@ local function build_alerts(page)
 		checkbox(page, nil, 112, y,
 			function() return unitscan.settings.alert[kind] end,
 			function(value) unitscan.settings.alert[kind] = value end)
-		dropdown(page, 'sound_' .. kind, 160, y, 130,
-			function() return unitscan.alert.SOUNDS end,
-			function() return unitscan.settings.sound[kind] end,
-			function(value) unitscan.settings.sound[kind] = value end)
-		style.button(page, 'Play', 46, function()
-			unitscan.alert.play(unitscan.settings.sound[kind])
-		end):SetPoint('TOPLEFT', 326, y - 3)
 	end
 	slider(page, 'limit_elite', 14, -212, 0, unitscan.NEVER, 1, level_text('Ignore elites more than'),
 		function() return unitscan.settings.limit.elite end,
@@ -155,48 +147,46 @@ local function build_alerts(page)
 		function(value) unitscan.settings.dungeon_only_rares = value end)
 end
 
-local function build_visuals(page)
-	checkbox(page, 'Flash the screen edges', 8, -8,
-		function() return unitscan.settings.flash end,
-		function(value) unitscan.settings.flash = value end)
-	checkbox(page, 'Large text for rares and bosses', 8, -34,
-		function() return unitscan.settings.large_text end,
-		function(value) unitscan.settings.large_text = value end)
-	checkbox(page, 'Show distance to the mob', 8, -60,
-		function() return unitscan.settings.distance end,
-		function(value) unitscan.settings.distance = value end, { 'nampower', 'unitxp' })
-	checkbox(page, 'Show an arrow pointing to the mob', 8, -96,
-		function() return unitscan.settings.arrow end,
-		function(value) unitscan.settings.arrow = value end, { 'nampower', 'classicapi' })
-	checkbox(page, 'Symbol beside nameplates (only while nameplates are shown)', 8, -132,
-		function() return unitscan.settings.nameplate end,
-		function(value) unitscan.settings.nameplate = value end, 'nampower')
-	checkbox(page, 'Sound when I hover a dangerous mob', 8, -170,
+local function build_sounds(page)
+	slider(page, 'alarm_volume', 14, -24, .1, 1, .1,
+		function(value) return 'Alarm volume: ' .. math.floor(value * 100 + .5) .. '%' end,
+		function() return unitscan.settings.alarm_volume end,
+		function(value) unitscan.settings.alarm_volume = value end)
+	label(page, "Applies to the addon's horns; game sounds play at full volume.", 14, -44)
+	label(page, 'Type', 10, -64, 'GameFontNormalSmall')
+	label(page, 'Sound', 160, -64, 'GameFontNormalSmall')
+	for i, kind in ipairs(unitscan.KINDS) do
+		local kind = kind
+		local y = -78 - (i - 1) * 28
+		local info = unitscan.KIND_INFO[kind]
+		label(page, info.label, 10, y - 8):SetTextColor(unpack(info.color))
+		dropdown(page, 'sound_' .. kind, 160, y, 130,
+			function() return unitscan.alert.SOUNDS end,
+			function() return unitscan.settings.sound[kind] end,
+			function(value) unitscan.settings.sound[kind] = value end)
+		style.button(page, 'Play', 46, function()
+			unitscan.alert.play(unitscan.settings.sound[kind])
+		end):SetPoint('TOPLEFT', 326, y - 3)
+	end
+	checkbox(page, 'Sound when I hover a dangerous mob', 8, -256,
 		function() return unitscan.settings.hover end,
 		function(value) unitscan.settings.hover = value end)
-	dropdown(page, 'hover_sound', 14, -196, 130,
+	dropdown(page, 'hover_sound', 14, -282, 130,
 		function() return unitscan.hover.SOUNDS end,
 		function() return unitscan.settings.hover_sound end,
 		function(value) unitscan.settings.hover_sound = value end)
 	style.button(page, 'Play', 46, function()
 		unitscan.hover.play(unitscan.settings.hover_sound)
-	end):SetPoint('TOPLEFT', 190, -199)
-	slider(page, 'hover_volume', 14, -242, 0, 1, .05,
+	end):SetPoint('TOPLEFT', 190, -285)
+	slider(page, 'hover_volume', 14, -328, 0, 1, .05,
 		function(value) return 'Hover volume: ' .. math.floor(value * 100 + .5) .. ' %' end,
 		function() return unitscan.settings.hover_volume end,
 		function(value) unitscan.settings.hover_volume = value end, 'classicapi')
-	label(page, 'Alert layout', 12, -284)
-	dropdown(page, 'layout', 14, -296, 130,
-		function()
-			return { { key = 'cards', label = 'Cards with portrait' }, { key = 'rows', label = 'Compact rows' } }
-		end,
-		function() return unitscan.settings.layout end,
-		function(value)
-			unitscan.settings.layout = value
-			unitscan.alert.refresh()
-		end)
-	label(page, 'Look', 198, -284)
-	dropdown(page, 'look', 200, -296, 130,
+end
+
+local function build_display(page)
+	label(page, 'Look', 12, -8)
+	dropdown(page, 'look', 14, -20, 130,
 		function()
 			return { { key = 'classic', label = 'Classic' }, { key = 'modern', label = 'Modern (pfUI style)' } }
 		end,
@@ -206,16 +196,41 @@ local function build_visuals(page)
 			unitscan.alert.refresh()
 			refresh()
 		end)
-	style.button(page, 'Show test alert', 110, unitscan.alert.test):SetPoint('TOPLEFT', 12, -328)
+	label(page, 'Alert layout', 198, -8)
+	dropdown(page, 'layout', 200, -20, 130,
+		function()
+			return { { key = 'cards', label = 'Cards with portrait' }, { key = 'rows', label = 'Compact rows' } }
+		end,
+		function() return unitscan.settings.layout end,
+		function(value)
+			unitscan.settings.layout = value
+			unitscan.alert.refresh()
+		end)
+	checkbox(page, 'Flash the screen edges', 8, -60,
+		function() return unitscan.settings.flash end,
+		function(value) unitscan.settings.flash = value end)
+	checkbox(page, 'Large text for rares and bosses', 8, -86,
+		function() return unitscan.settings.large_text end,
+		function(value) unitscan.settings.large_text = value end)
+	checkbox(page, 'Show distance to the mob', 8, -112,
+		function() return unitscan.settings.distance end,
+		function(value) unitscan.settings.distance = value end, { 'nampower', 'unitxp' })
+	checkbox(page, 'Show an arrow pointing to the mob', 8, -148,
+		function() return unitscan.settings.arrow end,
+		function(value) unitscan.settings.arrow = value end, { 'nampower', 'classicapi' })
+	checkbox(page, 'Symbol beside nameplates (only while nameplates are shown)', 8, -184,
+		function() return unitscan.settings.nameplate end,
+		function(value) unitscan.settings.nameplate = value end, 'nampower')
+	style.button(page, 'Show test alert', 110, unitscan.alert.test):SetPoint('TOPLEFT', 12, -230)
 	style.button(page, 'Reset position', 100, function()
 		unitscan.settings.position = nil
 		unitscan.alert.apply_position()
-	end):SetPoint('TOPLEFT', 128, -328)
-	label(page, 'Ctrl-drag to move alerts.', 236, -334)
+	end):SetPoint('TOPLEFT', 128, -230)
+	label(page, 'Ctrl-drag to move alerts.', 236, -236)
 	-- The windows are built once, so a new look reaches them only after a reload.
-	local notice = label(page, 'Windows change after a reload.', 12, -360)
+	local notice = label(page, 'Windows change after a reload.', 12, -266)
 	local reload = style.button(page, 'Reload', 70, function() ReloadUI() end)
-	reload:SetPoint('TOPLEFT', 190, -354)
+	reload:SetPoint('TOPLEFT', 190, -260)
 	tinsert(refreshers, function()
 		if unitscan.settings.look ~= built_look then
 			notice:Show()
@@ -375,9 +390,10 @@ local function create()
 	end
 	PanelTemplates_SetNumTabs(window, table.getn(TABS))
 	build_alerts(pages[1])
-	build_visuals(pages[2])
-	build_muted(pages[3])
-	build_profile(pages[4])
+	build_sounds(pages[2])
+	build_display(pages[3])
+	build_muted(pages[4])
+	build_profile(pages[5])
 end
 
 function menu.open(name)
