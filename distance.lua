@@ -22,7 +22,7 @@ function distance.bearing(px, py, mx, my, facing)
 end
 
 function distance.attach(frame, layout)
-	frame.distance = frame:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmall')
+	frame.distance = unitscan.style.text(frame) -- outlined in the modern look
 	frame.distance:SetJustifyH('RIGHT')
 	if layout == 'cards' then
 		frame.distance:SetPoint('BOTTOMRIGHT', -9, 13)

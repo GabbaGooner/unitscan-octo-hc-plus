@@ -11,6 +11,7 @@ local window
 local pages = {}
 local refreshers = {} -- update every control from the active settings
 local copy_source
+local built_look -- the look the windows were built with
 
 local function refresh()
 	for _, update in ipairs(refreshers) do update() end
@@ -26,6 +27,7 @@ end
 -- With mod given and that client mod missing, the box is greyed out and says what to install.
 local function checkbox(page, text, x, y, get, set, mod)
 	local box = CreateFrame('CheckButton', nil, page, 'UICheckButtonTemplate')
+	style.checkbox(box)
 	box:SetWidth(24)
 	box:SetHeight(24)
 	box:SetPoint('TOPLEFT', x, y)
@@ -47,6 +49,7 @@ end
 -- options() returns a list of { key, label }.
 local function dropdown(page, name, x, y, width, options, get, set)
 	local frame = CreateFrame('Frame', 'unitscan_menu_' .. name, page, 'UIDropDownMenuTemplate')
+	style.dropdown(frame)
 	frame:SetPoint('TOPLEFT', x - 16, y)
 	local function update()
 		local text = ''
@@ -77,6 +80,7 @@ end
 local function slider(page, name, x, y, min, max, step, text, get, set, mod)
 	local global = 'unitscan_menu_' .. name
 	local frame = CreateFrame('Slider', global, page, 'OptionsSliderTemplate')
+	style.slider(frame)
 	frame:SetPoint('TOPLEFT', x, y)
 	frame:SetWidth(330)
 	frame:SetMinMaxValues(min, max)
@@ -170,8 +174,8 @@ local function build_visuals(page)
 		function(value) return 'Hover volume: ' .. math.floor(value * 100 + .5) .. ' %' end,
 		function() return unitscan.settings.hover_volume end,
 		function(value) unitscan.settings.hover_volume = value end, 'classicapi')
-	label(page, 'Alert layout', 12, -298)
-	dropdown(page, 'layout', 120, -290, 150,
+	label(page, 'Alert layout', 12, -284)
+	dropdown(page, 'layout', 14, -296, 130,
 		function()
 			return { { key = 'cards', label = 'Cards with portrait' }, { key = 'rows', label = 'Compact rows' } }
 		end,
@@ -180,12 +184,36 @@ local function build_visuals(page)
 			unitscan.settings.layout = value
 			unitscan.alert.refresh()
 		end)
-	style.button(page, 'Show test alert', 120, unitscan.alert.test):SetPoint('TOPLEFT', 12, -332)
-	style.button(page, 'Reset position', 120, function()
+	label(page, 'Look', 198, -284)
+	dropdown(page, 'look', 200, -296, 130,
+		function()
+			return { { key = 'classic', label = 'Classic' }, { key = 'modern', label = 'Modern (pfUI style)' } }
+		end,
+		function() return unitscan.settings.look end,
+		function(value)
+			unitscan.settings.look = value
+			unitscan.alert.refresh()
+			refresh()
+		end)
+	style.button(page, 'Show test alert', 110, unitscan.alert.test):SetPoint('TOPLEFT', 12, -328)
+	style.button(page, 'Reset position', 100, function()
 		unitscan.settings.position = nil
 		unitscan.alert.apply_position()
-	end):SetPoint('TOPLEFT', 140, -332)
-	label(page, 'Hold Ctrl and drag an alert to move it.', 12, -362)
+	end):SetPoint('TOPLEFT', 128, -328)
+	label(page, 'Ctrl-drag to move alerts.', 236, -334)
+	-- The windows are built once, so a new look reaches them only after a reload.
+	local notice = label(page, 'Windows change after a reload.', 12, -360)
+	local reload = style.button(page, 'Reload', 70, function() ReloadUI() end)
+	reload:SetPoint('TOPLEFT', 190, -354)
+	tinsert(refreshers, function()
+		if unitscan.settings.look ~= built_look then
+			notice:Show()
+			reload:Show()
+		else
+			notice:Hide()
+			reload:Hide()
+		end
+	end)
 end
 
 local function time_left(seconds)
@@ -199,6 +227,7 @@ end
 local function build_muted(page)
 	local empty = label(page, 'No muted mobs. Use the Mute button on an alert.', 12, -12)
 	local scroll = CreateFrame('ScrollFrame', 'unitscan_menu_muted', page, 'FauxScrollFrameTemplate')
+	style.scrollbar(scroll)
 	scroll:SetPoint('TOPLEFT', 0, -4)
 	scroll:SetWidth(346)
 	scroll:SetHeight(MUTED_ROWS * MUTED_HEIGHT)
@@ -297,6 +326,7 @@ local function select_tab(index)
 end
 
 local function create()
+	built_look = unitscan.settings.look
 	window = CreateFrame('Frame', 'unitscan_settings', UIParent)
 	window:Hide()
 	window:SetWidth(WIDTH)
@@ -319,13 +349,16 @@ local function create()
 		pages[i] = page
 
 		local tab = CreateFrame('Button', 'unitscan_settingsTab' .. i, window, 'CharacterFrameTabButtonTemplate')
+		style.tab(tab)
 		tab:SetID(i)
 		tab:SetText(name)
 		tab:SetScript('OnClick', function() select_tab(this:GetID()) end)
+		-- Classic tabs overlap each other and the window edge; flat ones sit side by side below it.
+		local modern = style.modern()
 		if i == 1 then
-			tab:SetPoint('TOPLEFT', window, 'BOTTOMLEFT', 14, 6)
+			tab:SetPoint('TOPLEFT', window, 'BOTTOMLEFT', modern and 0 or 14, modern and -2 or 6)
 		else
-			tab:SetPoint('LEFT', 'unitscan_settingsTab' .. (i - 1), 'RIGHT', -14, 0)
+			tab:SetPoint('LEFT', 'unitscan_settingsTab' .. (i - 1), 'RIGHT', modern and 2 or -14, 0)
 		end
 		PanelTemplates_TabResize(0, tab)
 	end

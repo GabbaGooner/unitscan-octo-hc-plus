@@ -28,6 +28,7 @@ local function arrow_rotation(name)
 	local arrow = wow.widget(name).arrow
 	if arrow and arrow.shown then return arrow.rotation end
 end
+local function visible_widget(name) return wow.widget(name) end
 local function elite(name, level) return { name = name, level = level or 55, rank = 'elite' } end
 local function rare(name, level) return { name = name, level = level or 55, rank = 'rare' } end
 
@@ -428,6 +429,43 @@ test('without Nampower there are no symbols and the setting is greyed out', func
 	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
 	equal(wow.has_text('Needs Nampower: install it from the OctoWoW launcher.'), true)
 	local plate = wow.nameplate('0x1'); wow.run(1); equal(plate.unitscan_symbol, nil)
+end)
+
+test('the modern look uses flat boxes, also after switching while alerts show', function()
+	start()
+	wow.spawn('0x1', rare('Look')); wow.run(1)
+	equal(visible_widget('Look').backdrop.edgeSize, 16)
+	unitscan.settings.look = 'modern'; unitscan.alert.refresh()
+	equal(visible_widget('Look').backdrop.edgeFile, [[Interface\BUTTONS\WHITE8X8]]); equal(wow.alerts(), 'Look')
+	wow.spawn('0x2', elite('Pulse')); wow.run(2) -- a new alert pulses its border
+	unitscan.settings.layout = 'rows'; unitscan.alert.refresh()
+	equal(visible_widget('Pulse').backdrop.edgeFile, [[Interface\BUTTONS\WHITE8X8]]); equal(wow.alerts(), 'Look, Pulse')
+	unitscan.settings.look = 'classic'; unitscan.alert.refresh()
+	equal(visible_widget('Look').backdrop.edgeSize, 16); equal(wow.alerts(), 'Look, Pulse')
+end)
+test('every window opens in the modern look', function()
+	start { db = { characters = { ['Tester - OctoWoW'] = { look = 'modern' } } } }
+	SlashCmdList.UNITSCAN('config')
+	for _, tab in ipairs { 'Visuals', 'Muted', 'Profile', 'Alerts' } do wow.click(tab) end
+	equal(_G.unitscan_settings.backdrop.edgeFile, [[Interface\BUTTONS\WHITE8X8]])
+	SlashCmdList.UNITSCAN('info Fenros'); equal(_G.unitscan_info.backdrop.edgeFile, [[Interface\BUTTONS\WHITE8X8]])
+	wow.click('Visuals'); wow.click('Show test alert'); wow.run(2); equal(wow.alerts(), 'Test rare, Test elite')
+end)
+test('the classic look leaves the templates alone', function()
+	start()
+	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	equal(_G.unitscan_settings.backdrop.edgeSize, 32)
+	equal(_G.unitscan_settingsTab1.backdrop, nil); equal(_G.unitscan_menu_layout.unitscan_bg, nil)
+end)
+test('changing the look asks for a reload of the windows', function()
+	start()
+	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	equal(wow.has_text('Windows change after a reload.'), false)
+	wow.open_menu(_G.unitscan_menu_look); wow.choose('Modern (pfUI style)')
+	equal(unitscan.settings.look, 'modern'); equal(wow.has_text('Windows change after a reload.'), true)
+	wow.click('Reload'); equal(wow.reloads, 1)
+	wow.open_menu(_G.unitscan_menu_look); wow.choose('Classic')
+	equal(wow.has_text('Windows change after a reload.'), false)
 end)
 
 if arg[1] then

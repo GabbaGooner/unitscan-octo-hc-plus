@@ -26,7 +26,9 @@ for name in string.gmatch([[
 	SetMovable SetClampedToScreen StartMoving StopMovingOrSizing EnableMouse RegisterForDrag RegisterForClicks
 	SetBackdrop SetBackdropColor SetBackdropBorderColor SetID SetMinMaxValues SetValueStep SetText
 	SetTextColor SetJustifyH SetFont SetTexture SetTexCoord SetVertexColor SetBlendMode SetGradientAlpha
-	Disable Enable SetUnit SetCamera ClearModel SetScrollChild UpdateScrollChildRect SetVerticalScroll]], '%S+') do
+	Disable Enable SetUnit SetCamera ClearModel SetScrollChild UpdateScrollChildRect SetVerticalScroll
+	SetNormalTexture SetPushedTexture SetHighlightTexture SetDisabledTexture SetCheckedTexture SetThumbTexture
+	SetFontString SetFrameLevel]], '%S+') do
 	METHODS[name] = function() end
 end
 local frames = {}
@@ -44,6 +46,12 @@ function METHODS:SetText(text) self.text_value = text end
 function METHODS:SetTextColor(...) assert(select('#', ...) >= 3); self.color = { ... } end
 function METHODS:SetUnit(unit) self.unit_value = unit end
 function METHODS:SetPoint(point) assert(type(point) == 'string') end
+function METHODS:SetBackdrop(backdrop) self.backdrop = backdrop end
+function METHODS:GetRegions() end
+function METHODS:GetThumbTexture() return self.thumb end
+function METHODS:GetFrameLevel() return 1 end
+function METHODS:GetScript(name) return self.scripts[name] end
+function METHODS:GetFont() return [[Fonts\FRIZQT__.TTF]], 12 end
 function METHODS:SetChecked(value) self.checked = value end
 function METHODS:GetChecked() return self.checked end
 -- Text is 12 pixels a line; other frames keep the height they were given.
@@ -76,20 +84,38 @@ local function object(parent)
 end
 function METHODS:CreateTexture() return object(self) end
 function METHODS:CreateFontString() return object(self) end
-function CreateFrame(_, name, parent, template)
+-- Named children of the templates we use, as far as the addon reaches them by name.
+local CHILDREN = {
+	OptionsSliderTemplate = { 'Low', 'High', 'Text' },
+	UIDropDownMenuTemplate = { 'Left', 'Middle', 'Right', 'Text', 'Icon', 'Button=' },
+	CharacterFrameTabButtonTemplate = { 'Left', 'Middle', 'Right', 'LeftDisabled', 'MiddleDisabled', 'RightDisabled' },
+	UIPanelScrollFrameTemplate = { 'ScrollBar=', 'ScrollBarScrollUpButton=', 'ScrollBarScrollDownButton=' },
+	FauxScrollFrameTemplate = { 'ScrollBar=', 'ScrollBarScrollUpButton=', 'ScrollBarScrollDownButton=' },
+}
+function CreateFrame(kind, name, parent, template)
 	local frame = object(parent)
 	tinsert(frames, frame)
-	if name then _G[name] = frame end
-	if template == 'UIPanelScrollFrameTemplate' then _G[name .. 'ScrollBar'] = object(frame) end
-	if template == 'OptionsSliderTemplate' then
-		for _, part in ipairs { 'Low', 'High', 'Text' } do _G[name .. part] = object(frame) end
+	if name then _G[name] = frame; frame.global_name = name end
+	if kind == 'Slider' then frame.thumb = object(frame) end
+	for _, part in ipairs(CHILDREN[template] or {}) do
+		local _, _, child, is_frame = string.find(part, '^(%a+)(=?)$')
+		if is_frame == '=' then
+			CreateFrame(child == 'ScrollBar' and 'Slider' or 'Button', name .. child, frame)
+		else
+			_G[name .. child] = object(frame)
+		end
 	end
 	return frame
+end
+-- Font objects of the game, for SetFont.
+for _, name in ipairs { 'GameFontNormal', 'GameFontNormalSmall', 'GameFontNormalLarge', 'GameFontHighlight',
+	'GameFontHighlightSmall' } do
+	_G[name] = object()
 end
 UIParent = object()
 WorldFrame = object()
 function METHODS:GetChildren() return unpack(self.children or {}) end
-function METHODS:GetName(flag) if flag == 1 then return self.guid end return self.name end
+function METHODS:GetName(flag) if flag == 1 then return self.guid end return self.global_name end
 function wow.nameplate(guid)
 	local plate = object(WorldFrame)
 	plate.guid = guid
@@ -166,6 +192,7 @@ for _, name in ipairs { 'PanelTemplates_SetTab', 'PanelTemplates_SetNumTabs', 'P
 	_G[name] = function() end
 end
 function FauxScrollFrame_GetOffset() return 0 end
+function ReloadUI() wow.reloads = (wow.reloads or 0) + 1 end
 function UIDropDownMenu_SetText(text, frame) frame.text_value = text end
 function UIDropDownMenu_Initialize(frame, init) frame.init = init; init() end
 function UIDropDownMenu_AddButton(info) tinsert(wow.menu or {}, info) end

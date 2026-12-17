@@ -26,7 +26,7 @@ local LAYOUTS = {
 }
 
 local entries = {}  -- active alerts, sorted for display
-local widgets = { cards = {}, rows = {} }
+local widgets = {} -- layout .. ':' .. look -> list of frames, so a new look builds new widgets
 local anchor, more, flash, large_text, menu_entry
 local queued        -- most dangerous type waiting for its sound and flash
 local last_sound = -100
@@ -126,8 +126,11 @@ local function create_widget(layout)
 		remove(this:GetParent().entry)
 		alert.refresh()
 	end)
-	close:SetWidth(26)
-	close:SetHeight(26)
+	local modern = style.modern()
+	if not modern then
+		close:SetWidth(26)
+		close:SetHeight(26)
+	end
 
 	if cards then
 		frame.model = CreateFrame('PlayerModel', nil, frame)
@@ -139,7 +142,7 @@ local function create_widget(layout)
 		frame.info:SetPoint('TOPLEFT', frame.name, 'BOTTOMLEFT', 0, -2)
 		mute:SetPoint('BOTTOMLEFT', 64, 7)
 		details:SetPoint('LEFT', mute, 'RIGHT', 4, 0)
-		close:SetPoint('TOPRIGHT', -1, -1)
+		close:SetPoint('TOPRIGHT', modern and -4 or -1, modern and -4 or -1)
 	else
 		frame.name:SetPoint('TOPLEFT', 10, -6)
 		frame.name:SetPoint('RIGHT', -114, 0)
@@ -147,33 +150,18 @@ local function create_widget(layout)
 		frame.info:SetPoint('RIGHT', -170, 0) -- leaves room for the distance and an arrow
 		details:SetPoint('RIGHT', -30, 0)
 		mute:SetPoint('RIGHT', details, 'LEFT', -2, 0)
-		close:SetPoint('RIGHT', -3, 0)
+		close:SetPoint('RIGHT', modern and -6 or -3, 0)
 	end
 
 	unitscan.distance.attach(frame, layout)
 
-	frame.glow = frame:CreateTexture(nil, 'OVERLAY')
-	frame.glow:SetTexture(style.GLOW)
-	frame.glow:SetTexCoord(0, .78125, 0, .66796875)
-	frame.glow:SetBlendMode('ADD')
-	frame.glow:SetPoint('CENTER', 0, 0)
-	frame.glow:SetWidth(size.width * 1.33)
-	frame.glow:SetHeight(size.height * 2.2)
-	frame.glow:SetAlpha(0)
-	frame:SetScript('OnUpdate', function()
-		if not this.glow_start then return end
-		local t = GetTime() - this.glow_start
-		if t < .2 then
-			this.glow:SetAlpha(t * 5)
-		elseif t < 1.2 then
-			this.glow:SetAlpha(1.2 - t)
-		else
-			this.glow:SetAlpha(0)
-			this.glow_start = nil
-		end
-	end)
+	style.highlight(frame, size.width, size.height)
 	frame:Hide()
 	return frame
+end
+
+local function widget_key()
+	return unitscan.settings.layout .. ':' .. unitscan.settings.look
 end
 
 local function fill_widget(frame, entry)
@@ -201,8 +189,7 @@ local function fill_widget(frame, entry)
 	unitscan.distance.update(frame) -- after frame.entry is set
 	if entry.fresh then
 		entry.fresh = nil
-		frame.glow:SetVertexColor(unpack(color))
-		frame.glow_start = GetTime()
+		style.start_highlight(frame, unpack(color))
 	end
 end
 
@@ -214,17 +201,19 @@ function alert.refresh()
 	end)
 	local layout = unitscan.settings.layout
 	local size = LAYOUTS[layout]
+	local key = widget_key()
+	widgets[key] = widgets[key] or {}
 	for name, list in pairs(widgets) do
-		if name ~= layout then
+		if name ~= key then
 			for _, frame in ipairs(list) do frame:Hide() end
 		end
 	end
 	for i = 1, size.count do
-		local frame = widgets[layout][i]
+		local frame = widgets[key][i]
 		if entries[i] and not frame then
 			frame = create_widget(layout)
 			frame:SetPoint('TOPLEFT', anchor, 'TOPLEFT', 0, -(i - 1) * (size.height + size.gap))
-			widgets[layout][i] = frame
+			widgets[key][i] = frame
 		end
 		if entries[i] then
 			fill_widget(frame, entries[i])
@@ -453,7 +442,7 @@ function alert.load()
 		if queued then play_effects() end
 		if GetTime() >= next_distance then
 			next_distance = GetTime() + .2
-			for _, frame in ipairs(widgets[unitscan.settings.layout]) do
+			for _, frame in ipairs(widgets[widget_key()] or {}) do
 				if frame:IsShown() then unitscan.distance.update(frame) end
 			end
 		end

@@ -32,6 +32,7 @@ local DEFAULTS = {
 	hover_sound = 'click',
 	hover_volume = .4, -- only with ClassicAPI
 	layout = 'cards',
+	look = 'classic', -- or 'modern', flat boxes in the style of pfUI
 	muted = {},   -- upper case name -> time it ends, or true for "until turned back on"
 	targets = {}, -- upper case name -> true
 }

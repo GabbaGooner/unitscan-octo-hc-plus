@@ -139,6 +139,7 @@ local function create()
 	window.kind:SetPoint('TOPLEFT', window.name, 'BOTTOMLEFT', 0, -4)
 
 	local scroll = CreateFrame('ScrollFrame', 'unitscan_info_scroll', window, 'UIPanelScrollFrameTemplate')
+	style.scrollbar(scroll)
 	scroll:SetPoint('TOPLEFT', 22, -TOP)
 	scroll.scrollBarHideable = 1
 	local page = CreateFrame('Frame', nil, scroll)
