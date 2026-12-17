@@ -31,6 +31,7 @@ local anchor, more, flash, large_text, menu_entry
 local queued        -- most dangerous type waiting for its sound and flash
 local last_sound = -100
 local next_check = 0
+local next_distance = 0
 local sequence = 0
 
 function alert.play(key)
@@ -148,6 +149,8 @@ local function create_widget(layout)
 		close:SetPoint('RIGHT', -3, 0)
 	end
 
+	unitscan.distance.attach(frame, layout)
+
 	frame.glow = frame:CreateTexture(nil, 'OVERLAY')
 	frame.glow:SetTexture(style.GLOW)
 	frame.glow:SetTexCoord(0, .78125, 0, .66796875)
@@ -179,6 +182,7 @@ local function fill_widget(frame, entry)
 	frame.name:SetTextColor(unpack(color))
 	frame.info:SetText(describe(entry))
 	frame:Show()
+	unitscan.distance.update(frame)
 	-- Loading a model is slow, so only do it when the card shows another mob.
 	if frame.entry ~= entry or frame.unit ~= entry.unit then
 		frame.entry = entry
@@ -446,6 +450,12 @@ function alert.load()
 	local updater = CreateFrame('Frame')
 	updater:SetScript('OnUpdate', function()
 		if queued then play_effects() end
+		if GetTime() >= next_distance then
+			next_distance = GetTime() + .2
+			for _, frame in ipairs(widgets[unitscan.settings.layout]) do
+				if frame:IsShown() then unitscan.distance.update(frame) end
+			end
+		end
 		if GetTime() >= next_check then
 			next_check = GetTime() + 1
 			close_finished()

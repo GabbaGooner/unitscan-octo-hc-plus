@@ -12,6 +12,7 @@ mobinfo.lua
 rules.lua
 style.lua
 info.lua
+distance.lua
 alert.lua
 detection.lua
 menu.lua

@@ -23,16 +23,25 @@ local function label(page, text, x, y, font)
 	return result
 end
 
-local function checkbox(page, text, x, y, get, set)
+-- With mod given and that client mod missing, the box is greyed out and says what to install.
+local function checkbox(page, text, x, y, get, set, mod)
 	local box = CreateFrame('CheckButton', nil, page, 'UICheckButtonTemplate')
 	box:SetWidth(24)
 	box:SetHeight(24)
 	box:SetPoint('TOPLEFT', x, y)
-	if text then label(page, text, x + 28, y - 7) end
+	local caption = text and label(page, text, x + 28, y - 7)
 	box:SetScript('OnClick', function()
 		set(this:GetChecked() and true or false)
 	end)
+	if mod and not unitscan.mods[mod] then
+		box:Disable()
+		if caption then caption:SetTextColor(.5, .5, .5) end
+		label(page, unitscan.mods.missing_text(mod), x + 28, y - 22):SetTextColor(.5, .5, .5)
+		tinsert(refreshers, function() box:SetChecked(nil) end)
+		return box
+	end
 	tinsert(refreshers, function() box:SetChecked(get() and 1 or nil) end)
+	return box
 end
 
 -- options() returns a list of { key, label }.
@@ -127,8 +136,11 @@ local function build_visuals(page)
 	checkbox(page, 'Large text for rares and bosses', 8, -34,
 		function() return unitscan.settings.large_text end,
 		function(value) unitscan.settings.large_text = value end)
-	label(page, 'Alert layout', 12, -78)
-	dropdown(page, 'layout', 120, -70, 150,
+	checkbox(page, 'Show distance to the mob', 8, -60,
+		function() return unitscan.settings.distance end,
+		function(value) unitscan.settings.distance = value end, 'unitxp')
+	label(page, 'Alert layout', 12, -134)
+	dropdown(page, 'layout', 120, -126, 150,
 		function()
 			return { { key = 'cards', label = 'Cards with portrait' }, { key = 'rows', label = 'Compact rows' } }
 		end,
@@ -137,12 +149,12 @@ local function build_visuals(page)
 			unitscan.settings.layout = value
 			unitscan.alert.refresh()
 		end)
-	style.button(page, 'Show test alert', 120, unitscan.alert.test):SetPoint('TOPLEFT', 12, -116)
+	style.button(page, 'Show test alert', 120, unitscan.alert.test):SetPoint('TOPLEFT', 12, -172)
 	style.button(page, 'Reset position', 120, function()
 		unitscan.settings.position = nil
 		unitscan.alert.apply_position()
-	end):SetPoint('TOPLEFT', 140, -116)
-	label(page, 'Hold Ctrl and drag an alert to move it.', 12, -146)
+	end):SetPoint('TOPLEFT', 140, -172)
+	label(page, 'Hold Ctrl and drag an alert to move it.', 12, -202)
 end
 
 local function time_left(seconds)

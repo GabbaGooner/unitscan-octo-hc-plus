@@ -25,6 +25,7 @@ local DEFAULTS = {
 	dungeon_only_rares = true,
 	flash = true,
 	large_text = true,
+	distance = true,
 	layout = 'cards',
 	muted = {},   -- upper case name -> time it ends, or true for "until turned back on"
 	targets = {}, -- upper case name -> true

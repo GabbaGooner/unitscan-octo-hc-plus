@@ -25,7 +25,7 @@ for name in string.gmatch([[
 	SetMovable SetClampedToScreen StartMoving StopMovingOrSizing EnableMouse RegisterForDrag RegisterForClicks
 	SetBackdrop SetBackdropColor SetBackdropBorderColor SetID SetMinMaxValues SetValueStep SetText
 	SetTextColor SetJustifyH SetFont SetTexture SetTexCoord SetVertexColor SetBlendMode SetGradientAlpha
-	SetUnit SetCamera ClearModel SetScrollChild UpdateScrollChildRect SetVerticalScroll]], '%S+') do
+	Disable Enable SetUnit SetCamera ClearModel SetScrollChild UpdateScrollChildRect SetVerticalScroll]], '%S+') do
 	METHODS[name] = function() end
 end
 local frames = {}
@@ -33,11 +33,12 @@ function METHODS:SetScript(name, handler) self.scripts[name] = handler end
 function METHODS:RegisterEvent(name) self.events[name] = true end
 function METHODS:Show() self.shown = true end
 function METHODS:Hide() self.shown = false end
+function METHODS:IsShown() return self.shown end
 function METHODS:GetParent() return self.parent end
 function METHODS:GetID() return self.id end
 function METHODS:SetID(id) self.id = id end
 function METHODS:SetText(text) self.text_value = text end
-function METHODS:SetTextColor(...) assert(select('#', ...) >= 3) end
+function METHODS:SetTextColor(...) assert(select('#', ...) >= 3); self.color = { ... } end
 function METHODS:SetUnit(unit) self.unit_value = unit end
 function METHODS:SetPoint(point) assert(type(point) == 'string') end
 function METHODS:SetChecked(value) self.checked = value end
@@ -59,13 +60,16 @@ function METHODS:SetValue(value)
 	self.value = value
 	if self.scripts.OnValueChanged then wow.call(self, 'OnValueChanged') end
 end
+local objects = {} -- every frame, texture and text, for wow.has_text
 local function object(parent)
-	return setmetatable({ scripts = {}, events = {}, shown = true, parent = parent }, {
+	local result = setmetatable({ scripts = {}, events = {}, shown = true, parent = parent }, {
 		__index = function(_, key)
 			if METHODS[key] then return METHODS[key] end
 			if string.find(key, '^[A-Z]') then error('not a known 1.12 method: ' .. key, 2) end
 		end,
 	})
+	tinsert(objects, result)
+	return result
 end
 function METHODS:CreateTexture() return object(self) end
 function METHODS:CreateFontString() return object(self) end
@@ -120,6 +124,19 @@ function wow.click(label, parent_name)
 		end
 	end
 	error('no visible button: ' .. label)
+end
+-- Is there a visible object with exactly this text?
+function wow.has_text(text)
+	for _, item in ipairs(objects) do
+		if item.text_value == text and visible(item) then return true end
+	end
+	return false
+end
+-- The visible alert widget for this mob.
+function wow.widget(name)
+	for _, frame in ipairs(frames) do
+		if frame.entry and frame.entry.name == name and visible(frame) then return frame end
+	end
 end
 -- Names on visible alerts, top to bottom.
 function wow.alerts()

@@ -15,6 +15,12 @@ local function equal(actual, expected)
 		error('expected "' .. tostring(expected) .. '", got "' .. tostring(actual) .. '"', 2)
 	end
 end
+local function distance_text(name)
+	local frame = wow.widget(name)
+	local text = frame and frame.distance and frame.distance.text_value
+	if text and text ~= '' then return text end
+end
+local function distance_color(name) return table.concat(wow.widget(name).distance.color, ',') end
 local function elite(name, level) return { name = name, level = level or 55, rank = 'elite' } end
 local function rare(name, level) return { name = name, level = level or 55, rank = 'rare' } end
 
@@ -279,6 +285,27 @@ test('optional mods are detected, a broken UnitXP counts as missing', function()
 	equal(unitscan.mods.missing_text('classicapi'), 'Needs ClassicAPI: install it from the OctoWoW launcher.')
 	start { nampower = false, broken_unitxp = true }
 	equal(unitscan.mods.nampower, false); equal(unitscan.mods.unitxp, false); equal(unitscan.mods.classicapi, false)
+end)
+
+test('cards show the distance, colored by how close the mob is', function()
+	start { unitxp = true }
+	wow.spawn('0x1', { name = 'Far', level = 55, rank = 'rare', x = 100, y = 0, z = 0 }); wow.run(1)
+	equal(distance_text('Far'), '100 yd')
+	wow.units['0x1'].x = 45; wow.run(1); equal(distance_color('Far'), '1,0.6,0.18')
+	wow.units['0x1'].x = 20; wow.run(1); equal(distance_color('Far'), '1,0.25,0.2')
+	wow.despawn('0x1'); wow.run(1)
+	equal(distance_text('Far'), '20 yd'); equal(distance_color('Far'), '0.5,0.5,0.5')
+end)
+test('without UnitXP there is no distance and the setting is greyed out', function()
+	start { db = { characters = { ['Tester - OctoWoW'] = { distance = true } } } }
+	wow.spawn('0x1', rare('Near')); wow.run(1); equal(distance_text('Near'), nil)
+	SlashCmdList.UNITSCAN('config'); wow.click('Visuals')
+	equal(wow.has_text('Needs UnitXP: install it from the OctoWoW launcher.'), true)
+end)
+test('rows show the distance too', function()
+	start { unitxp = true }; unitscan.settings.layout = 'rows'
+	wow.spawn('0x1', { name = 'Row', level = 55, rank = 'rare', x = 10, y = 0, z = 0 }); wow.run(1)
+	equal(distance_text('Row'), '10 yd')
 end)
 
 if arg[1] then
