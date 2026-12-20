@@ -46,6 +46,8 @@ The screenshots and video show the original alert. New ones will follow.
 - **Types** each have their own color, sound and on/off setting: boss, rare-elite, rare, elite, dangerous and your own list.
 - **Mob info** with health, damage, resistances and abilities from the OctoWoW database. It compares the mob with an ordinary one of its level and points out dangerous abilities such as stuns, fears and heals.
 - **Level limits** for elites and rares, so low-level mobs stay silent. By default, elites more than 10 levels below you are ignored.
+- **Neutral mobs** (for example city leaders of the other faction, target dummies, goblins) stay silent unless they are rare or rare-elite. Mobs on your own list always alert.
+- **Alarm volume** from 10 to 100 % for the addon's own horns. Game sounds always play at full volume.
 - **Dungeons and raids** only alert for rares and your own list. You can turn this off.
 - **Distance and arrow** on each alert show how far the mob is and in which direction. They need Nampower (plus UnitXP and ClassicAPI) and show on real alerts only, not on "Show test alert".
 - **Symbol beside nameplates** marks dangerous mobs. It needs Nampower and nameplates turned on.
@@ -77,3 +79,4 @@ Outside combat, a backup scan checks every 5 seconds for mobs that Nampower miss
 - `lua tests/run.lua` runs the offline tests from the addon folder.
 - `python3 tools/build_mobdata.py CACHE_DIR` rebuilds `mobdata.lua`, and `tools/build_mobinfo.py` rebuilds `mobinfo.lua`, from the [OctoWoW database](https://octowow.st/db/).
 - `python3 tools/make_arrow.py` regenerates `arrow.tga`.
+- `python3 tools/make_volumes.py` regenerates the quieter horn copies in `sounds/` (needs ffmpeg).

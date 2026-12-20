@@ -30,6 +30,7 @@ local DEFAULTS = {
 	hover = true,
 	nameplate = true,
 	hover_sound = 'click',
+	alarm_volume = 1,
 	hover_volume = .4, -- only with ClassicAPI
 	layout = 'cards',
 	look = 'classic', -- or 'modern', flat boxes in the style of pfUI

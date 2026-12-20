@@ -65,6 +65,8 @@ function METHODS:GetHeight()
 	return self.height or 100
 end
 function METHODS:SetHeight(height) self.height = height end
+function METHODS:SetWidth(width) self.width = width end
+function METHODS:SetFrameStrata(strata) self.strata = strata end
 function METHODS:GetLeft() return 10 end
 function METHODS:GetTop() return 20 end
 function METHODS:GetValue() return self.value end
@@ -179,6 +181,14 @@ function wow.count_text(text)
 	end
 	return n
 end
+-- Every frame or texture for which pred(object) is true, in creation order.
+function wow.all(pred)
+	local found = {}
+	for _, o in ipairs(objects) do
+		if pred(o) then tinsert(found, o) end
+	end
+	return found
+end
 -- The visible alert widget for this mob.
 function wow.widget(name)
 	for _, frame in ipairs(frames) do
@@ -229,6 +239,7 @@ function UnitClassification(unit) return get(unit).rank or 'normal' end
 function UnitIsDead(unit) local u = get(unit); return flag(u and u.dead) end
 function UnitIsDeadOrGhost(unit) return UnitIsDead(unit) end
 function UnitCanAttack(unit) local u = get(unit); return flag(u and not u.friendly) end
+function UnitReaction(unit) local u = get(unit); return u and (u.neutral and 4 or u.friendly and 5 or 2) end
 function UnitIsPlayer(unit) local u = get(unit); return flag(u and u.player) end
 function UnitPlayerControlled(unit) local u = get(unit); return flag(u and (u.player or u.pet)) end
 function UnitAffectingCombat() return flag(wow.combat) end
