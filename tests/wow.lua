@@ -34,7 +34,7 @@ end
 local frames = {}
 function METHODS:SetScript(name, handler) self.scripts[name] = handler end
 function METHODS:RegisterEvent(name) self.events[name] = true end
-function METHODS:Show() self.shown = true end
+function METHODS:Show() self.shown = true; self.show_count = (self.show_count or 0) + 1 end
 function METHODS:Hide() self.shown = false end
 function METHODS:IsShown() return self.shown end
 function METHODS:IsVisible() return visible(self) end
@@ -68,6 +68,8 @@ function METHODS:GetHeight()
 end
 function METHODS:SetHeight(height) self.height = height end
 function METHODS:SetWidth(width) self.width = width end
+function METHODS:GetWidth() return self.width or 100 end
+function METHODS:SetAlpha(alpha) self.alpha = alpha end
 function METHODS:SetFrameStrata(strata) self.strata = strata end
 function METHODS:GetFrameStrata() return self.strata or 'MEDIUM' end
 function METHODS:GetLeft() return 10 end

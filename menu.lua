@@ -231,16 +231,19 @@ local function build_display(page)
 			unitscan.settings.target_info = value
 			unitscan.targetinfo.update()
 		end)
-	style.button(page, 'Show test alert', 110, unitscan.alert.test):SetPoint('TOPLEFT', 12, -256)
+	checkbox(page, 'Glow on the target frame for dangerous mobs', 8, -236,
+		function() return unitscan.settings.target_glow end,
+		function(value) unitscan.settings.target_glow = value end)
+	style.button(page, 'Show test alert', 110, unitscan.alert.test):SetPoint('TOPLEFT', 12, -282)
 	style.button(page, 'Reset position', 100, function()
 		unitscan.settings.position = nil
 		unitscan.alert.apply_position()
-	end):SetPoint('TOPLEFT', 128, -256)
-	label(page, 'Ctrl-drag to move alerts.', 236, -262)
+	end):SetPoint('TOPLEFT', 128, -282)
+	label(page, 'Ctrl-drag to move alerts.', 236, -288)
 	-- The windows are built once, so a new look reaches them only after a reload.
-	local notice = label(page, 'Windows change after a reload.', 12, -292)
+	local notice = label(page, 'Windows change after a reload.', 12, -318)
 	local reload = style.button(page, 'Reload', 70, function() ReloadUI() end)
-	reload:SetPoint('TOPLEFT', 190, -286)
+	reload:SetPoint('TOPLEFT', 190, -312)
 	tinsert(refreshers, function()
 		if style.modern() ~= built_look then
 			notice:Show()

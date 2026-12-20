@@ -30,6 +30,7 @@ local DEFAULTS = {
 	hover = true,
 	nameplate = true,
 	target_info = true,
+	target_glow = true,
 	hover_sound = 'click',
 	alarm_volume = 1,
 	hover_volume = .4, -- only with ClassicAPI

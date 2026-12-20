@@ -640,6 +640,59 @@ test('the target info setting is on the Display tab and hides the button at once
 	equal(target_button():IsVisible(), false)
 end)
 
+local function glow() return _G.unitscan_target_glow end
+local function glowing() return glow() ~= nil and glow():IsVisible() end
+local function monnos(guid)
+	wow.spawn(guid or '0xF1300019F6000001', { name = 'Monnos the Elder', level = 54, rank = 'rareelite' })
+	return guid or '0xF1300019F6000001'
+end
+test('targeting a dangerous mob makes the target frame glow red twice', function()
+	start(); TargetUnit(monnos())
+	equal(glowing(), true); equal(glow().parent, TargetFrame); equal(glow().texture.color[1], 1)
+	wow.run(.4); equal(glow().alpha > .9, true)
+	wow.run(.35); equal(glow().alpha < .3, true) -- the dip between the pulses, sampled in 0.1 s steps
+	wow.run(.4); equal(glow().alpha > .9, true)
+	wow.run(.5); equal(glowing(), false)
+end)
+test('no glow for mobs without a known danger, players, or with the setting off', function()
+	start(); wow.spawn('0x1', elite('7:XT', 50)); TargetUnit('0x1'); equal(glowing(), false)
+	wow.spawn('0x2', { name = 'Monnos the Elder', level = 60, player = true }); TargetUnit('0x2'); equal(glowing(), false)
+	unitscan.settings.target_glow = false; TargetUnit(monnos()); equal(glowing(), false)
+end)
+test('the glow works with the info button turned off', function()
+	start(); unitscan.settings.target_info = false; TargetUnit(monnos()); equal(glowing(), true)
+end)
+test('no glow in combat, and none after it', function()
+	start(); wow.combat = true; TargetUnit(monnos()); equal(glowing(), false)
+	wow.combat = nil; wow.run(2); equal(glowing(), false)
+end)
+test('the same name glows once per 30 seconds', function()
+	start(); TargetUnit(monnos()); wow.run(2); ClearTarget()
+	TargetUnit(monnos('0xF1300019F6000002')); equal(glowing(), false)
+	ClearTarget(); wow.run(29)
+	TargetUnit(monnos()); equal(glowing(), true)
+end)
+test('the backup scan and repeated target events never glow', function()
+	start(); TargetUnit(monnos()); wow.run(31) -- past the 30 seconds, so only the guards stop a second glow
+	wow.spawn('0x2', rare('Magister Hawkhelm', 52), true)
+	wow.run(7) -- the scan switches to Hawkhelm and back to Monnos
+	equal(string.find(wow.alerts(), 'Magister Hawkhelm', 1, true) ~= nil, true); equal(wow.target, '0xF1300019F6000001')
+	wow.fire('PLAYER_TARGET_CHANGED') -- a late event for the same target
+	equal(glow().show_count, 1)
+end)
+test('the glow stops when the target changes', function()
+	start(); TargetUnit(monnos()); wow.run(.3)
+	wow.spawn('0x1', elite('7:XT', 50)); TargetUnit('0x1'); equal(glowing(), false)
+end)
+test('the glow sits on pfTarget with pfUI', function()
+	start { loaded = 'pfUI', pftarget = true }; TargetUnit(monnos())
+	equal(glow().parent, pfTarget); equal(glowing(), true)
+end)
+test('the glow setting is on the Display tab', function()
+	start(); SlashCmdList.UNITSCAN('config'); wow.click('Display')
+	equal(wow.has_text('Glow on the target frame for dangerous mobs'), true); equal(unitscan.settings.target_glow, true)
+end)
+
 local function border(name) return table.concat(wow.widget(name).border_color, ',') end
 local function kind_color(kind) return table.concat(unitscan.KIND_INFO[kind].color, ',') end
 test('the modern border pulses and ends in its own type color, also when cards shift', function()
