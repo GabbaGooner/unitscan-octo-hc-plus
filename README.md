@@ -66,6 +66,11 @@ A mob name can alert again after 90 seconds when another one loads.
 - `/unitscan ignored` opens the list of muted mobs
 - `/unitscantarget` targets the most recent find
 
+To check your target with one key, make a macro with this line and put it on your action bar:
+```
+/unitscan info
+```
+
 Hold Ctrl and drag an alert to move it.
 
 ## Complementary Addons
