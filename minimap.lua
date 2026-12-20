@@ -1,5 +1,5 @@
 -- Minimap button: opens and closes the settings, can be dragged along the minimap's edge.
--- Named with "button" so pfUI's minimap button panel collects it.
+-- pfUI's minimap button panel may collect it (it takes named buttons with a click script).
 unitscan.minimap = {}
 local minimap = unitscan.minimap
 
@@ -46,21 +46,21 @@ local function create()
 	button.icon:SetHeight(17)
 	button.icon:SetPoint('TOPLEFT', 7, -6)
 
+	-- The mouse button going up at the end of a drag is not a click, whether the client reports
+	-- the click before or after the drag's end: a drag counts until the mouse goes down again.
+	button:SetScript('OnMouseDown', function() this.dragging = nil end)
 	button:SetScript('OnClick', function()
-		-- The mouse button going up at the end of a drag is not a click.
-		if this.dragged and GetTime() - this.dragged < .3 then return end
+		if this.dragging then return end
 		unitscan.menu.toggle()
 	end)
 	button:SetScript('OnDragStart', function()
+		this.dragging = true
 		this:SetScript('OnUpdate', function()
 			unitscan.settings.minimap_angle = cursor_angle()
 			place(unitscan.settings.minimap_angle)
 		end)
 	end)
-	button:SetScript('OnDragStop', function()
-		this:SetScript('OnUpdate', nil)
-		this.dragged = GetTime()
-	end)
+	button:SetScript('OnDragStop', function() this:SetScript('OnUpdate', nil) end)
 	button:SetScript('OnEnter', function()
 		GameTooltip:SetOwner(this, 'ANCHOR_LEFT')
 		GameTooltip:SetText('unitscan')
@@ -75,7 +75,8 @@ end
 function minimap.update()
 	if not unitscan.settings then return end
 	if not button then create() end
-	place(unitscan.settings.minimap_angle)
+	-- Once pfUI's button panel has taken the button, the panel decides where it goes.
+	if button:GetParent() == Minimap then place(unitscan.settings.minimap_angle) end
 	if unitscan.settings.minimap_button then button:Show() else button:Hide() end
 end
 
