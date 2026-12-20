@@ -52,7 +52,7 @@ The screenshots and video show the original alert. New ones will follow.
 - **Distance and arrow** on each alert show how far the mob is and in which direction. They need Nampower (plus UnitXP and ClassicAPI) and show on real alerts only, not on "Show test alert".
 - **Symbol beside nameplates** marks dangerous mobs. It needs Nampower and nameplates turned on.
 - **Hover sound**: a soft sound when you hover a dangerous mob. It uses the same filters as alerts (type switches, level limit, dungeon rule, mutes), but has no repeat wait. It stays silent in combat and plays at most every 30 seconds per mob. With ClassicAPI it has its own volume.
-- **Modern look** in the style of pfUI, besides the Classic look.
+- **Look** follows your UI: the Modern look in the style of pfUI when pfUI is loaded, the Classic look otherwise. You can also pick either one.
 - **Profiles**: settings per character, shared settings, or a copy from another character.
 
 A mob name can alert again after 90 seconds when another one loads.

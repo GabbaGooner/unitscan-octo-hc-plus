@@ -502,11 +502,50 @@ test('changing the look asks for a reload of the windows', function()
 	start()
 	SlashCmdList.UNITSCAN('config'); wow.click('Display')
 	equal(wow.has_text('Windows change after a reload.'), false)
-	wow.open_menu(_G.unitscan_menu_look); wow.choose('Modern (pfUI style)')
+	wow.open_menu(_G.unitscan_menu_look); wow.choose('Modern')
 	equal(unitscan.settings.look, 'modern'); equal(wow.has_text('Windows change after a reload.'), true)
 	wow.click('Reload'); equal(wow.reloads, 1)
 	wow.open_menu(_G.unitscan_menu_look); wow.choose('Classic')
 	equal(wow.has_text('Windows change after a reload.'), false)
+end)
+
+local MODERN_EDGE = [[Interface\BUTTONS\WHITE8X8]]
+local function menu_labels()
+	local labels = {}
+	for _, item in ipairs(wow.menu) do tinsert(labels, item.text) end
+	return table.concat(labels, ', ')
+end
+test('the look is automatic by default: modern with pfUI, classic without', function()
+	start(); equal(unitscan.settings.look, 'auto'); equal(unitscan.style.modern(), false)
+	start { loaded = 'pfUI' }; equal(unitscan.settings.look, 'auto'); equal(unitscan.style.modern(), true)
+	SlashCmdList.UNITSCAN('config'); equal(_G.unitscan_settings.backdrop.edgeFile, MODERN_EDGE)
+end)
+test('a stored classic look becomes automatic once; a later choice sticks', function()
+	start { db = { characters = { ['Tester - OctoWoW'] = { look = 'classic' }, ['Other - OctoWoW'] = { look = 'modern' } },
+		use_shared = {}, shared = { look = 'classic' } } }
+	equal(unitscan.settings.look, 'auto'); equal(UnitscanDB.characters['Other - OctoWoW'].look, 'modern')
+	equal(UnitscanDB.shared.look, 'auto'); equal(UnitscanDB.look_migrated, true)
+	start { db = { look_migrated = true, characters = { ['Tester - OctoWoW'] = { look = 'classic' } } }, loaded = 'pfUI' }
+	equal(unitscan.settings.look, 'classic'); equal(unitscan.style.modern(), false)
+	start(); equal(UnitscanDB.look_migrated, true) -- a new install never migrates later choices
+end)
+test('the look dropdown offers automatic, classic and modern', function()
+	start(); SlashCmdList.UNITSCAN('config'); wow.click('Display')
+	wow.open_menu(_G.unitscan_menu_look)
+	equal(menu_labels(), 'Automatic (matches your UI), Classic, Modern')
+	equal(_G.unitscan_menu_look.text_value, 'Automatic (matches your UI)')
+end)
+test('the reload notice follows the resolved look', function()
+	start(); SlashCmdList.UNITSCAN('config'); wow.click('Display')
+	wow.open_menu(_G.unitscan_menu_look); wow.choose('Classic')
+	equal(wow.has_text('Windows change after a reload.'), false)
+	wow.open_menu(_G.unitscan_menu_look); wow.choose('Modern')
+	equal(wow.has_text('Windows change after a reload.'), true)
+	wow.open_menu(_G.unitscan_menu_look); wow.choose('Automatic (matches your UI)')
+	equal(wow.has_text('Windows change after a reload.'), false)
+	start { loaded = 'pfUI' }; SlashCmdList.UNITSCAN('config'); wow.click('Display')
+	wow.open_menu(_G.unitscan_menu_look); wow.choose('Classic')
+	equal(wow.has_text('Windows change after a reload.'), true)
 end)
 
 local function border(name) return table.concat(wow.widget(name).border_color, ',') end

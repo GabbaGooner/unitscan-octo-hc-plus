@@ -1,4 +1,5 @@
 -- Looks shared by the alert and the windows: Classic (the game's own) or Modern (flat, like pfUI).
+-- The setting 'auto' picks Modern when pfUI is loaded, Classic otherwise.
 unitscan.style = {}
 local style = unitscan.style
 
@@ -13,7 +14,8 @@ local FLAT = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1, insets = { left =
 local BORDER, HOVER = { .2, .2, .2, 1 }, { .6, .6, .6, 1 }
 
 function style.modern()
-	return unitscan.settings ~= nil and unitscan.settings.look == 'modern'
+	local look = unitscan.settings and unitscan.settings.look
+	return look == 'modern' or look == 'auto' and IsAddOnLoaded('pfUI') and true or false
 end
 
 local function flat(frame, alpha)

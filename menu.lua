@@ -11,7 +11,7 @@ local window
 local pages = {}
 local refreshers = {} -- update every control from the active settings
 local copy_source
-local built_look -- the look the windows were built with
+local built_look -- whether the windows were built in the modern look
 
 local function refresh()
 	for _, update in ipairs(refreshers) do update() end
@@ -186,9 +186,13 @@ end
 
 local function build_display(page)
 	label(page, 'Look', 12, -8)
-	dropdown(page, 'look', 14, -20, 130,
+	dropdown(page, 'look', 14, -20, 150, -- wide enough for 'Automatic (matches your UI)'
 		function()
-			return { { key = 'classic', label = 'Classic' }, { key = 'modern', label = 'Modern (pfUI style)' } }
+			return {
+				{ key = 'auto', label = 'Automatic (matches your UI)' },
+				{ key = 'classic', label = 'Classic' },
+				{ key = 'modern', label = 'Modern' },
+			}
 		end,
 		function() return unitscan.settings.look end,
 		function(value)
@@ -196,8 +200,8 @@ local function build_display(page)
 			unitscan.alert.refresh()
 			refresh()
 		end)
-	label(page, 'Alert layout', 198, -8)
-	dropdown(page, 'layout', 200, -20, 130,
+	label(page, 'Alert layout', 212, -8)
+	dropdown(page, 'layout', 214, -20, 130,
 		function()
 			return { { key = 'cards', label = 'Cards with portrait' }, { key = 'rows', label = 'Compact rows' } }
 		end,
@@ -232,7 +236,7 @@ local function build_display(page)
 	local reload = style.button(page, 'Reload', 70, function() ReloadUI() end)
 	reload:SetPoint('TOPLEFT', 190, -260)
 	tinsert(refreshers, function()
-		if unitscan.settings.look ~= built_look then
+		if style.modern() ~= built_look then
 			notice:Show()
 			reload:Show()
 		else
@@ -352,7 +356,7 @@ local function select_tab(index)
 end
 
 local function create()
-	built_look = unitscan.settings.look
+	built_look = style.modern()
 	window = CreateFrame('Frame', 'unitscan_settings', UIParent)
 	window:Hide()
 	window:SetWidth(WIDTH)

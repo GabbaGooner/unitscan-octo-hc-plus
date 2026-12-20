@@ -33,7 +33,7 @@ local DEFAULTS = {
 	alarm_volume = 1,
 	hover_volume = .4, -- only with ClassicAPI
 	layout = 'cards',
-	look = 'classic', -- or 'modern', flat boxes in the style of pfUI
+	look = 'auto', -- 'classic', or 'modern' (flat boxes in the style of pfUI); auto is Modern with pfUI, Classic without
 	muted = {},   -- upper case name -> time it ends, or true for "until turned back on"
 	targets = {}, -- upper case name -> true
 }
@@ -72,6 +72,15 @@ end
 function unitscan.load_settings()
 	character = UnitName('player') .. ' - ' .. (GetCVar('realmName') or '')
 	UnitscanDB = fill(UnitscanDB or {}, { characters = {}, use_shared = {} })
+	-- Once: before 2.4.0 every profile stored the old default 'classic', so a chosen Classic
+	-- can't be told apart from it. They follow the UI now; a later choice of Classic sticks.
+	if not UnitscanDB.look_migrated then
+		for _, profile in pairs(UnitscanDB.characters) do
+			if profile.look == 'classic' then profile.look = 'auto' end
+		end
+		if UnitscanDB.shared and UnitscanDB.shared.look == 'classic' then UnitscanDB.shared.look = 'auto' end
+		UnitscanDB.look_migrated = true
+	end
 	select_profile()
 end
 
