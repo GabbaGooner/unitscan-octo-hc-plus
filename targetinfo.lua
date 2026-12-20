@@ -54,7 +54,7 @@ local function create()
 	glow.texture:SetAllPoints(glow)
 	glow:SetScript('OnUpdate', function()
 		local t = GetTime() - this.start
-		if t >= GLOW_PULSE * GLOW_PULSES then
+		if t >= GLOW_PULSE * GLOW_PULSES or UnitAffectingCombat('player') then -- never in combat
 			this:Hide()
 			return
 		end
@@ -75,14 +75,15 @@ local function attach()
 	button:SetPoint(spot[2], getglobal(spot[1]), spot[3], spot[4], spot[5])
 	button:SetFrameStrata(frame:GetFrameStrata()) -- in case the parent's strata is not passed on
 	button:SetFrameLevel(frame:GetFrameLevel() + 10)
-	-- The glow has the proportions of the alert cards' glow, below the button.
+	-- The glow has the proportions of the alert cards' glow. Like pfUI's own aggro glow, it sits in
+	-- the lowest strata at level 0, so it shines out from behind the frame instead of tinting it.
 	glow:SetParent(frame)
 	glow:ClearAllPoints()
 	glow:SetPoint('CENTER', frame, 'CENTER', 0, 0)
 	glow:SetWidth(frame:GetWidth() * 1.33)
 	glow:SetHeight(frame:GetHeight() * 2.2)
-	glow:SetFrameStrata(frame:GetFrameStrata())
-	glow:SetFrameLevel(frame:GetFrameLevel())
+	glow:SetFrameStrata('BACKGROUND')
+	glow:SetFrameLevel(0)
 end
 
 function targetinfo.update()

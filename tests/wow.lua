@@ -53,6 +53,7 @@ function METHODS:SetBackdropBorderColor(...) self.border_color = { ... } end
 function METHODS:GetRegions() end
 function METHODS:GetThumbTexture() return self.thumb end
 function METHODS:GetFrameLevel() return 1 end
+function METHODS:SetFrameLevel(level) self.level = level end
 function METHODS:GetScript(name) return self.scripts[name] end
 function METHODS:GetFont() return [[Fonts\FRIZQT__.TTF]], 12 end
 function METHODS:SetChecked(value) self.checked = value end
