@@ -7,6 +7,8 @@ local ADDON = [[Interface\AddOns\unitscan-octo-hc-plus\]]
 style.GLOW = ADDON .. 'UI-Achievement-Alert-Glow'
 local PARCHMENT = ADDON .. 'UI-Achievement-Parchment-Horizontal'
 local ARROW = ADDON .. 'arrow' -- points up
+local DISC = ADDON .. 'disc' -- dark round background
+local RING = [[Interface\Minimap\MiniMap-TrackingBorder]] -- the gold ring of minimap buttons
 
 -- Modern values from pfUI's defaults.
 local WHITE = [[Interface\BUTTONS\WHITE8X8]]
@@ -185,26 +187,40 @@ function style.close_button(parent, on_click)
 	return button
 end
 
--- A small square button with one character, such as the "i" on the target frame.
+-- The gold ring of a minimap button, scaled to a button of this size. The ring texture holds
+-- the ring in its top left part; the proportions are those of LibDBIcon's 31 px buttons.
+-- Returns where the ring's middle is, from the button's top left.
+local function ring(button, size)
+	local k = size / 31
+	local border = button:CreateTexture(nil, 'OVERLAY')
+	border:SetTexture(RING)
+	border:SetWidth(53 * k)
+	border:SetHeight(53 * k)
+	border:SetPoint('TOPLEFT', 0, 0)
+	local disc = button:CreateTexture(nil, 'BACKGROUND')
+	disc:SetTexture(DISC)
+	disc:SetWidth(20 * k)
+	disc:SetHeight(20 * k)
+	disc:SetPoint('TOPLEFT', 7 * k, -5 * k)
+	return 17 * k, -15 * k
+end
+
+-- A small button with one character, such as the "i" on the target frame: a flat box in
+-- the modern look, a gold ring like the game's minimap buttons in the classic one.
 -- Set button.tooltip for a tooltip; the modern border also lights up under the mouse.
 function style.icon_button(parent, label, size, on_click, name)
 	local button = CreateFrame('Button', name, parent)
 	button:SetWidth(size)
 	button:SetHeight(size)
 	local modern = style.modern()
+	button.label = style.text(button, 'GameFontNormalSmall')
 	if modern then
 		flat(button, .85)
+		button.label:SetPoint('CENTER', 0, 0)
 	else
-		button:SetBackdrop {
-			bgFile = [[Interface\Tooltips\UI-Tooltip-Background]],
-			edgeFile = [[Interface\Tooltips\UI-Tooltip-Border]],
-			tile = true, tileSize = 8, edgeSize = 8,
-			insets = { left = 2, right = 2, top = 2, bottom = 2 },
-		}
-		button:SetBackdropColor(.05, .05, .07, .92)
+		local x, y = ring(button, size)
+		button.label:SetPoint('CENTER', button, 'TOPLEFT', x, y)
 	end
-	button.label = style.text(button, 'GameFontNormalSmall')
-	button.label:SetPoint('CENTER', 0, 0)
 	button.label:SetText(label)
 	button:SetScript('OnClick', on_click)
 	button:SetScript('OnEnter', function()

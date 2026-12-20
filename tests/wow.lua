@@ -43,6 +43,7 @@ function METHODS:SetParent(parent) self.parent = parent end
 function METHODS:GetID() return self.id end
 function METHODS:SetID(id) self.id = id end
 function METHODS:SetVertexColor(...) self.color = { ... } end
+function METHODS:SetTexture(texture) self.texture = texture end
 function METHODS:SetText(text) self.text_value = text end
 function METHODS:SetTextColor(...) assert(select('#', ...) >= 3); self.color = { ... } end
 function METHODS:SetUnit(unit) self.unit_value = unit end
@@ -337,6 +338,8 @@ function wow.start(options)
 	_G.pfTarget = nil
 	TargetFrame = CreateFrame('Frame', 'TargetFrame', UIParent)
 	TargetFrame:SetFrameStrata('LOW')
+	-- the name bar, colored by reaction; another addon may remove it
+	TargetFrameNameBackground = not options.no_name_bar and TargetFrame:CreateTexture() or nil
 	GameTooltip = object(UIParent)
 	GameTooltip.shown = false
 	UnitscanDB = options.db

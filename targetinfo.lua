@@ -6,15 +6,19 @@ local style, info = unitscan.style, unitscan.info
 -- Gold without a known danger, never green: no red does not mean safe.
 local GOLD, RED = { 1, .82, 0 }, { 1, .25, .2 }
 
--- Where the button sits on each target frame: first guesses, the game check decides.
+-- Where the button sits: the frame or region it is anchored to, then the points and offsets.
 -- pfUI puts the buffs above its frame, the raid marker at the top center and the combo points
--- down the outside of the right edge: outside the left edge, at the top.
+-- down the outside of the right edge: outside the left edge, at the top (not seen in the game yet).
 -- Blizzard's top-right corner is the elite dragon, the raid marker sits on the portrait and the buffs
--- are below the frame: above the name.
+-- are below the frame: the ring sits on the left end of the name bar, a little over it (asked for
+-- in the game 2026-12-20, after a loose box above the name looked detached). Without the name bar
+-- (another addon may remove it), above the name.
 local SPOTS = {
-	pfTarget = { 'TOPRIGHT', 'TOPLEFT', -3, 0 },
-	TargetFrame = { 'TOPLEFT', 'TOPLEFT', 8, -4 },
+	pfTarget = { 'pfTarget', 'TOPRIGHT', 'TOPLEFT', -3, 0 },
+	TargetFrame = { 'TargetFrameNameBackground', 'RIGHT', 'LEFT', 4, 0 },
+	fallback = { 'TargetFrame', 'TOPLEFT', 'TOPLEFT', 8, -4 },
 }
+local SIZE = 20
 
 local button, attached
 
@@ -29,7 +33,7 @@ local function target_data()
 end
 
 local function create()
-	button = style.icon_button(UIParent, 'i', 16, function()
+	button = style.icon_button(UIParent, 'i', SIZE, function()
 		info.open(UnitName('target'), target_guid(), 'target')
 	end, 'unitscan_target_info')
 	button.tooltip = 'Mob info'
@@ -43,9 +47,10 @@ local function attach()
 	if frame == attached then return end
 	attached = frame
 	local spot = SPOTS[frame == TargetFrame and 'TargetFrame' or 'pfTarget']
+	if not getglobal(spot[1]) then spot = SPOTS.fallback end
 	button:SetParent(frame)
 	button:ClearAllPoints()
-	button:SetPoint(spot[1], frame, spot[2], spot[3], spot[4])
+	button:SetPoint(spot[2], getglobal(spot[1]), spot[3], spot[4], spot[5])
 	button:SetFrameStrata(frame:GetFrameStrata()) -- in case the parent's strata is not passed on
 	button:SetFrameLevel(frame:GetFrameLevel() + 10)
 end

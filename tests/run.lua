@@ -555,7 +555,6 @@ test('the target info button opens the info window and is red for a dangerous ab
 	start()
 	wow.spawn('0xF1300019F6000001', { name = 'Monnos the Elder', level = 54, rank = 'rareelite' }); TargetUnit('0xF1300019F6000001')
 	equal(target_button():IsVisible(), true); equal(target_button().parent, TargetFrame); equal(label_color(), RED)
-	equal(target_button().backdrop.edgeSize, 8)
 	wow.call(target_button(), 'OnEnter'); equal(GameTooltip.text_value, 'Mob info'); equal(GameTooltip.shown, true)
 	wow.call(target_button(), 'OnLeave'); equal(GameTooltip.shown, false)
 	wow.call(target_button(), 'OnClick')
@@ -596,6 +595,26 @@ test('pfUI without its target frame puts the button on Blizzard\'s frame, still 
 	start { loaded = 'pfUI' }
 	wow.spawn('0x1', elite('Fenros', 32)); TargetUnit('0x1')
 	equal(target_button().parent, TargetFrame); equal(target_button().backdrop.edgeFile, MODERN_EDGE)
+end)
+local function textures_of(frame)
+	local found = {}
+	for _, o in ipairs(wow.all(function(o) return o.parent == frame and o.texture end)) do found[o.texture] = true end
+	return found
+end
+test('the classic button is a gold ring on the left end of the name bar', function()
+	start(); wow.spawn('0x1', elite('Fenros', 32)); TargetUnit('0x1')
+	local button = target_button()
+	equal(button.backdrop, nil)
+	local textures = textures_of(button)
+	equal(textures['Interface\\Minimap\\MiniMap-TrackingBorder'], true)
+	equal(textures['Interface\\AddOns\\unitscan-octo-hc-plus\\disc'], true)
+	equal(button.anchor[1], 'RIGHT'); equal(button.anchor[2], TargetFrameNameBackground); equal(button.anchor[3], 'LEFT')
+	assert(io.open('disc.tga'), 'disc.tga is missing'):close()
+end)
+test('without the name bar the button falls back to the top left of the frame', function()
+	start { no_name_bar = true }
+	wow.spawn('0x1', elite('Fenros', 32)); TargetUnit('0x1')
+	equal(target_button().anchor[2], TargetFrame); equal(target_button().anchor[1], 'TOPLEFT')
 end)
 test('pfUI installed as pfUI-master also picks the modern look', function()
 	start { loaded = 'pfUI-master' }; equal(unitscan.style.modern(), true)
