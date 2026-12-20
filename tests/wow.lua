@@ -16,6 +16,7 @@ LIGHTYELLOW_FONT_COLOR_CODE = ''
 UNKNOWNOBJECT, UKNOWNBEING = 'Unknown', 'Unknown Being'
 UISpecialFrames, SlashCmdList = {}, {}
 function GetTime() return wow.now end
+function GetCursorPosition() return wow.cursor_x or 0, wow.cursor_y or 0 end
 function time() return wow.clock end
 
 -- Frames. Only methods that exist in 1.12 are allowed, so typos fail the tests.
@@ -28,7 +29,7 @@ for name in string.gmatch([[
 	SetTextColor SetJustifyH SetFont SetTexture SetTexCoord SetVertexColor SetBlendMode SetGradientAlpha
 	Disable Enable SetUnit SetCamera ClearModel SetScrollChild UpdateScrollChildRect SetVerticalScroll
 	SetNormalTexture SetPushedTexture SetHighlightTexture SetDisabledTexture SetCheckedTexture SetThumbTexture
-	SetFontString SetFrameLevel SetOwner]], '%S+') do
+	SetFontString SetFrameLevel SetOwner AddLine]], '%S+') do
 	METHODS[name] = function() end
 end
 local frames = {}
@@ -74,6 +75,8 @@ function METHODS:SetAlpha(alpha) self.alpha = alpha end
 function METHODS:SetFrameStrata(strata) self.strata = strata end
 function METHODS:GetFrameStrata() return self.strata or 'MEDIUM' end
 function METHODS:GetLeft() return 10 end
+function METHODS:GetCenter() return 500, 500 end
+function METHODS:GetEffectiveScale() return 1 end
 function METHODS:GetTop() return 20 end
 function METHODS:GetValue() return self.value end
 function METHODS:SetValue(value)
@@ -301,7 +304,7 @@ end
 function wow.start(options)
 	-- The addon files are loaded again on every start, so forget the mods of the last one.
 	for _, name in ipairs { 'GetNampowerVersion', 'GetUnitField', 'GetUnitGUID', 'UnitXP', 'C_PlayerInfo',
-		'GetPlayerFacing', 'C_Sound', 'UnitPosition' } do
+		'GetPlayerFacing', 'C_Sound', 'UnitPosition', 'GetMinimapShape' } do
 		_G[name] = nil
 	end
 	wow.facing, wow.played, wow.mouseover = 0, {}, nil
@@ -344,6 +347,8 @@ function wow.start(options)
 	-- the name bar, colored by reaction; another addon may remove it
 	TargetFrameNameBackground = not options.no_name_bar and TargetFrame:CreateTexture() or nil
 	GameTooltip = object(UIParent)
+	Minimap = CreateFrame('Frame', 'Minimap', UIParent) -- 140 wide, its center at 500, 500
+	Minimap:SetWidth(140)
 	GameTooltip.shown = false
 	UnitscanDB = options.db
 	wow.loaded = options.loaded

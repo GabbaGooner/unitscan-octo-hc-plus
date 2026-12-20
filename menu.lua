@@ -234,16 +234,22 @@ local function build_display(page)
 	checkbox(page, 'Glow on the target frame for dangerous mobs', 8, -236,
 		function() return unitscan.settings.target_glow end,
 		function(value) unitscan.settings.target_glow = value end)
-	style.button(page, 'Show test alert', 110, unitscan.alert.test):SetPoint('TOPLEFT', 12, -282)
+	checkbox(page, 'Show minimap button', 8, -262,
+		function() return unitscan.settings.minimap_button end,
+		function(value)
+			unitscan.settings.minimap_button = value
+			unitscan.minimap.update()
+		end)
+	style.button(page, 'Show test alert', 110, unitscan.alert.test):SetPoint('TOPLEFT', 12, -308)
 	style.button(page, 'Reset position', 100, function()
 		unitscan.settings.position = nil
 		unitscan.alert.apply_position()
-	end):SetPoint('TOPLEFT', 128, -282)
-	label(page, 'Ctrl-drag to move alerts.', 236, -288)
+	end):SetPoint('TOPLEFT', 128, -308)
+	label(page, 'Ctrl-drag to move alerts.', 236, -314)
 	-- The windows are built once, so a new look reaches them only after a reload.
-	local notice = label(page, 'Windows change after a reload.', 12, -318)
+	local notice = label(page, 'Windows change after a reload.', 12, -344)
 	local reload = style.button(page, 'Reload', 70, function() ReloadUI() end)
-	reload:SetPoint('TOPLEFT', 190, -312)
+	reload:SetPoint('TOPLEFT', 190, -338)
 	tinsert(refreshers, function()
 		if style.modern() ~= built_look then
 			notice:Show()
@@ -331,6 +337,7 @@ local function build_profile(page)
 			unitscan.set_shared(not value)
 			unitscan.alert.apply_position()
 			unitscan.alert.refresh()
+			unitscan.minimap.update()
 			refresh()
 		end)
 	label(page, 'Covers settings, muted mobs and your own list. Turn it off to\nuse one set for all characters that have it turned off.', 36, -36)
@@ -351,6 +358,7 @@ local function build_profile(page)
 		unitscan.print('Settings copied from ' .. copy_source .. '.')
 		unitscan.alert.apply_position()
 		unitscan.alert.refresh()
+		unitscan.minimap.update()
 		refresh()
 	end):SetPoint('TOPLEFT', 290, -83)
 	label(page, 'This replaces your current settings. Only characters that have\nlogged in with this addon are listed.', 12, -120)
@@ -407,6 +415,15 @@ local function create()
 	build_display(pages[3])
 	build_muted(pages[4])
 	build_profile(pages[5])
+end
+
+-- For the minimap button: opens the first tab, or closes the window when it is open.
+function menu.toggle()
+	if window and window:IsShown() then
+		window:Hide()
+	else
+		menu.open('Alerts')
+	end
 end
 
 function menu.open(name)

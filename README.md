@@ -46,6 +46,7 @@ The screenshots and video show the original alert. New ones will follow.
 - **Types** each have their own color, sound and on/off setting: boss, rare-elite, rare, elite, dangerous and your own list.
 - **Mob info** with health, damage, resistances and abilities from the OctoWoW database. It compares the mob with an ordinary one of its level and points out dangerous abilities such as stuns, fears and heals.
 - **Info button** on the target frame (Blizzard's or pfUI's) opens the mob info with one click. The "i" turns red when the mob has a dangerous ability. Red means a known danger; no red does not mean safe. Out of combat, the target frame also glows red twice for such a mob, at most once every 30 seconds per name; you can turn that off.
+- **Minimap button** opens and closes the settings. Drag it along the minimap's edge to move it; you can hide it on the Display tab.
 - **Level limits** for elites and rares, so low-level mobs stay silent. By default, elites more than 10 levels below you are ignored.
 - **Neutral mobs** (for example city leaders of the other faction, target dummies, goblins) stay silent unless they are rare or rare-elite. Mobs on your own list always alert.
 - **Alarm volume** from 10 to 100 % for the addon's own horns. Game sounds always play at full volume.

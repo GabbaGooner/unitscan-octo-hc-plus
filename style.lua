@@ -190,7 +190,7 @@ end
 -- The gold ring of a minimap button, scaled to a button of this size. The ring texture holds
 -- the ring in its top left part; the proportions are those of LibDBIcon's 31 px buttons.
 -- Returns where the ring's middle is, from the button's top left.
-local function ring(button, size)
+function style.ring(button, size)
 	local k = size / 31
 	local border = button:CreateTexture(nil, 'OVERLAY')
 	border:SetTexture(RING)
@@ -218,7 +218,7 @@ function style.icon_button(parent, label, size, on_click, name)
 		flat(button, .85)
 		button.label:SetPoint('CENTER', 0, 0)
 	else
-		local x, y = ring(button, size)
+		local x, y = style.ring(button, size)
 		button.label:SetPoint('CENTER', button, 'TOPLEFT', x, y)
 	end
 	button.label:SetText(label)

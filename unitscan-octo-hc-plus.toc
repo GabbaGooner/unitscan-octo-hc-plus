@@ -19,4 +19,5 @@ detection.lua
 hover.lua
 nameplate.lua
 menu.lua
+minimap.lua
 unitscan.lua

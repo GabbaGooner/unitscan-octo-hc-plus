@@ -31,6 +31,8 @@ local DEFAULTS = {
 	nameplate = true,
 	target_info = true,
 	target_glow = true,
+	minimap_button = true,
+	minimap_angle = 200, -- degrees, 0 = right; away from LibDBIcon's default 225
 	hover_sound = 'click',
 	alarm_volume = 1,
 	hover_volume = .4, -- only with ClassicAPI
