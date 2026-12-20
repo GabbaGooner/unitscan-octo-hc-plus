@@ -225,16 +225,22 @@ local function build_display(page)
 	checkbox(page, 'Symbol beside nameplates (only while nameplates are shown)', 8, -184,
 		function() return unitscan.settings.nameplate end,
 		function(value) unitscan.settings.nameplate = value end, 'nampower')
-	style.button(page, 'Show test alert', 110, unitscan.alert.test):SetPoint('TOPLEFT', 12, -230)
+	checkbox(page, 'Info button on the target frame', 8, -210,
+		function() return unitscan.settings.target_info end,
+		function(value)
+			unitscan.settings.target_info = value
+			unitscan.targetinfo.update()
+		end)
+	style.button(page, 'Show test alert', 110, unitscan.alert.test):SetPoint('TOPLEFT', 12, -256)
 	style.button(page, 'Reset position', 100, function()
 		unitscan.settings.position = nil
 		unitscan.alert.apply_position()
-	end):SetPoint('TOPLEFT', 128, -230)
-	label(page, 'Ctrl-drag to move alerts.', 236, -236)
+	end):SetPoint('TOPLEFT', 128, -256)
+	label(page, 'Ctrl-drag to move alerts.', 236, -262)
 	-- The windows are built once, so a new look reaches them only after a reload.
-	local notice = label(page, 'Windows change after a reload.', 12, -266)
+	local notice = label(page, 'Windows change after a reload.', 12, -292)
 	local reload = style.button(page, 'Reload', 70, function() ReloadUI() end)
-	reload:SetPoint('TOPLEFT', 190, -260)
+	reload:SetPoint('TOPLEFT', 190, -286)
 	tinsert(refreshers, function()
 		if style.modern() ~= built_look then
 			notice:Show()

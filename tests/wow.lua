@@ -28,7 +28,7 @@ for name in string.gmatch([[
 	SetTextColor SetJustifyH SetFont SetTexture SetTexCoord SetVertexColor SetBlendMode SetGradientAlpha
 	Disable Enable SetUnit SetCamera ClearModel SetScrollChild UpdateScrollChildRect SetVerticalScroll
 	SetNormalTexture SetPushedTexture SetHighlightTexture SetDisabledTexture SetCheckedTexture SetThumbTexture
-	SetFontString SetFrameLevel]], '%S+') do
+	SetFontString SetFrameLevel SetOwner]], '%S+') do
 	METHODS[name] = function() end
 end
 local frames = {}
@@ -39,6 +39,7 @@ function METHODS:Hide() self.shown = false end
 function METHODS:IsShown() return self.shown end
 function METHODS:IsVisible() return visible(self) end
 function METHODS:GetParent() return self.parent end
+function METHODS:SetParent(parent) self.parent = parent end
 function METHODS:GetID() return self.id end
 function METHODS:SetID(id) self.id = id end
 function METHODS:SetVertexColor(...) self.color = { ... } end
@@ -255,6 +256,7 @@ function UIErrorsFrame_OnEvent() end
 local function set_target(guid)
 	wow.last_target, wow.target = wow.target, guid
 	wow.switches = wow.switches + 1
+	wow.fire('PLAYER_TARGET_CHANGED')
 end
 function TargetUnit(guid) set_target(guid) end
 function ClearTarget() set_target(nil) end
@@ -330,6 +332,11 @@ function wow.start(options)
 		function GetUnitField(unit, field) return field == 'npcFlags' and get(unit).npc_flags or 0 end
 		function GetUnitGUID(unit) return get(unit) and guid_of(unit) end
 	end
+	-- Blizzard's target frame and the tooltip always exist; pfUI's target frame comes after VARIABLES_LOADED.
+	_G.pfTarget = nil
+	TargetFrame = CreateFrame('Frame', 'TargetFrame', UIParent)
+	GameTooltip = object(UIParent)
+	GameTooltip.shown = false
 	UnitscanDB = options.db
 	wow.loaded = options.loaded
 	wow.units.player.level = options.level or 60
@@ -337,6 +344,7 @@ function wow.start(options)
 		if string.find(line, '^[^#].*%.lua') then assert(loadfile(line))() end
 	end
 	wow.fire('VARIABLES_LOADED')
+	if options.pftarget then CreateFrame('Button', 'pfTarget', UIParent) end
 	wow.fire('PLAYER_ENTERING_WORLD')
 	wow.run(1)
 end

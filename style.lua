@@ -174,6 +174,43 @@ function style.close_button(parent, on_click)
 	return button
 end
 
+-- A small square button with one character, such as the "i" on the target frame.
+-- Set button.tooltip for a tooltip; the modern border also lights up under the mouse.
+function style.icon_button(parent, label, size, on_click, name)
+	local button = CreateFrame('Button', name, parent)
+	button:SetWidth(size)
+	button:SetHeight(size)
+	local modern = style.modern()
+	if modern then
+		flat(button, .85)
+	else
+		button:SetBackdrop {
+			bgFile = [[Interface\Tooltips\UI-Tooltip-Background]],
+			edgeFile = [[Interface\Tooltips\UI-Tooltip-Border]],
+			tile = true, tileSize = 8, edgeSize = 8,
+			insets = { left = 2, right = 2, top = 2, bottom = 2 },
+		}
+		button:SetBackdropColor(.05, .05, .07, .92)
+	end
+	button.label = style.text(button, 'GameFontNormalSmall')
+	button.label:SetPoint('CENTER', 0, 0)
+	button.label:SetText(label)
+	button:SetScript('OnClick', on_click)
+	button:SetScript('OnEnter', function()
+		if modern then this:SetBackdropBorderColor(unpack(HOVER)) end
+		if this.tooltip then
+			GameTooltip:SetOwner(this, 'ANCHOR_RIGHT')
+			GameTooltip:SetText(this.tooltip)
+			GameTooltip:Show()
+		end
+	end)
+	button:SetScript('OnLeave', function()
+		if modern then this:SetBackdropBorderColor(unpack(BORDER)) end
+		GameTooltip:Hide()
+	end)
+	return button
+end
+
 -- New-alert highlight: Classic shows a glow around the widget, Modern pulses its border.
 function style.highlight(frame, width, height)
 	if style.modern() then
