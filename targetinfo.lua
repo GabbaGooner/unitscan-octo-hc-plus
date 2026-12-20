@@ -7,11 +7,12 @@ local style, info = unitscan.style, unitscan.info
 local GOLD, RED = { 1, .82, 0 }, { 1, .25, .2 }
 
 -- Where the button sits on each target frame: first guesses, the game check decides.
--- pfUI puts the buffs above its frame and the raid marker at the top center: outside the right edge.
+-- pfUI puts the buffs above its frame, the raid marker at the top center and the combo points
+-- down the outside of the right edge: outside the left edge, at the top.
 -- Blizzard's top-right corner is the elite dragon, the raid marker sits on the portrait and the buffs
 -- are below the frame: above the name.
 local SPOTS = {
-	pfTarget = { 'TOPLEFT', 'TOPRIGHT', 3, 0 },
+	pfTarget = { 'TOPRIGHT', 'TOPLEFT', -3, 0 },
 	TargetFrame = { 'TOPLEFT', 'TOPLEFT', 8, -4 },
 }
 
@@ -45,6 +46,7 @@ local function attach()
 	button:SetParent(frame)
 	button:ClearAllPoints()
 	button:SetPoint(spot[1], frame, spot[2], spot[3], spot[4])
+	button:SetFrameStrata(frame:GetFrameStrata()) -- in case the parent's strata is not passed on
 	button:SetFrameLevel(frame:GetFrameLevel() + 10)
 end
 

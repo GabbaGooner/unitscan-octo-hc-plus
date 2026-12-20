@@ -46,7 +46,7 @@ function METHODS:SetVertexColor(...) self.color = { ... } end
 function METHODS:SetText(text) self.text_value = text end
 function METHODS:SetTextColor(...) assert(select('#', ...) >= 3); self.color = { ... } end
 function METHODS:SetUnit(unit) self.unit_value = unit end
-function METHODS:SetPoint(point) assert(type(point) == 'string') end
+function METHODS:SetPoint(point, ...) assert(type(point) == 'string'); self.anchor = { point, ... } end
 function METHODS:SetBackdrop(backdrop) self.backdrop = backdrop end
 function METHODS:SetBackdropBorderColor(...) self.border_color = { ... } end
 function METHODS:GetRegions() end
@@ -68,6 +68,7 @@ end
 function METHODS:SetHeight(height) self.height = height end
 function METHODS:SetWidth(width) self.width = width end
 function METHODS:SetFrameStrata(strata) self.strata = strata end
+function METHODS:GetFrameStrata() return self.strata or 'MEDIUM' end
 function METHODS:GetLeft() return 10 end
 function METHODS:GetTop() return 20 end
 function METHODS:GetValue() return self.value end
@@ -335,6 +336,7 @@ function wow.start(options)
 	-- Blizzard's target frame and the tooltip always exist; pfUI's target frame comes after VARIABLES_LOADED.
 	_G.pfTarget = nil
 	TargetFrame = CreateFrame('Frame', 'TargetFrame', UIParent)
+	TargetFrame:SetFrameStrata('LOW')
 	GameTooltip = object(UIParent)
 	GameTooltip.shown = false
 	UnitscanDB = options.db
@@ -344,7 +346,7 @@ function wow.start(options)
 		if string.find(line, '^[^#].*%.lua') then assert(loadfile(line))() end
 	end
 	wow.fire('VARIABLES_LOADED')
-	if options.pftarget then CreateFrame('Button', 'pfTarget', UIParent) end
+	if options.pftarget then CreateFrame('Button', 'pfTarget', UIParent):SetFrameStrata('BACKGROUND') end
 	wow.fire('PLAYER_ENTERING_WORLD')
 	wow.run(1)
 end

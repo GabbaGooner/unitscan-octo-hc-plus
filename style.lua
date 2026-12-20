@@ -13,9 +13,20 @@ local WHITE = [[Interface\BUTTONS\WHITE8X8]]
 local FLAT = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1, insets = { left = 0, right = 0, top = 0, bottom = 0 } }
 local BORDER, HOVER = { .2, .2, .2, 1 }, { .6, .6, .6, 1 }
 
+-- The folder names pfUI itself accepts (pfUI-master is GitHub's zip). Not the global pfUI:
+-- pfQuest and pfExtend create a stub of it without pfUI.
+local PFUI_FOLDERS = { 'pfUI', 'pfUI-master', 'pfUI-tbc', 'pfUI-wotlk' }
+
+local function pfui_loaded()
+	for _, folder in ipairs(PFUI_FOLDERS) do
+		if IsAddOnLoaded(folder) then return true end
+	end
+	return false
+end
+
 function style.modern()
 	local look = unitscan.settings and unitscan.settings.look
-	return look == 'modern' or look == 'auto' and IsAddOnLoaded('pfUI') and true or false
+	return look == 'modern' or look == 'auto' and pfui_loaded()
 end
 
 local function flat(frame, alpha)
