@@ -20,6 +20,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 TYPES = {1: "Beast", 2: "Dragonkin", 3: "Demon", 4: "Elemental", 5: "Giant", 6: "Undead", 7: "Humanoid",
          9: "Mechanical"}
 SAMPLE = 10  # ordinary mobs per level for the comparison
+# Mobs that no zone page lists. The Gilneas City dungeon is zone 5208, but the database's page for
+# Gilneas City (5180) lists only quests. Ids from pfQuest-turtle; name, class and creature type
+# come from each mob's own page, and normal mobs are skipped as everywhere else.
+EXTRA_NPCS = [61227, 61263, 61264, 61364, 61365, 61388, 61389, 61390, 61391, 61394, 61417, 61418, 61419,
+              61420, 61421, 61422, 61423, 61424, 61425, 61426, 61604, 61605]
+CLASSES = {"Normal": 0, "Elite": 1, "Rare Elite": 2, "Boss": 3, "Rare": 4}  # as the zone pages number them
 
 # Effects worth a warning: (tag, pattern in the list of spell effects).
 DANGERS = [
@@ -84,11 +90,27 @@ def find_mobs(cache):
             if (rank == "0" and not title and "react: [-1,-1]" in rest and int(kind) in TYPES
                     and int(high) - int(low) <= 1):
                 ordinary[int(high)].add(int(npc))
+    for npc in EXTRA_NPCS:
+        if npc not in wanted:
+            mob = page_identity(get(cache, f"npc-{npc}.html", f"{base.BASE}?npc={npc}"))
+            if mob:
+                wanted[npc] = mob
     sample = []
     for _level, ids in sorted(ordinary.items()):
         ids = sorted(ids)
         sample += ids[::max(1, len(ids) // SAMPLE)][:SAMPLE]
     return wanted, sample
+
+
+def page_identity(page):
+    """Name, kind and creature type from an NPC page, or None for a normal mob."""
+    name = re.search(r"g_pageInfo = \{type: 1, typeId: \d+, name: '((?:[^'\\]|\\.)*)'\}", page)
+    rank = CLASSES[re.search(r"Class: ([A-Za-z ]+)<", page)[1].strip()]
+    kind = re.search(r"g_initPath\(\[0, ?4, ?(\d+)\]", page)
+    if rank == 0:
+        return None
+    name = html.unescape(re.sub(r"\\(.)", r"\1", name[1])).strip()
+    return name, base.KINDS.get(rank, "dangerous"), TYPES.get(int(kind[1]), "") if kind else ""
 
 
 def parse_npc(page):

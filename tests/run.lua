@@ -256,6 +256,12 @@ test('/unitscan info: target, name, unknown name and no target', function()
 	SlashCmdList.UNITSCAN('info'); equal(string.find(info_text(), 'Extremely strong', 1, true) ~= nil, true)
 	SlashCmdList.UNITSCAN('INFO fenros'); equal(_G.unitscan_info.name.text_value, 'Fenros')
 end)
+test('the Gilneas City dungeon has mob info, though no zone page lists it', function()
+	start()
+	local genn = unitscan.info.find('Genn Greymane'); equal(genn[5], 49); equal(genn[2], 'elite')
+	equal(string.find(unitscan.info.dangers(unitscan.info.find('Packmaster Ragetooth')), 'fear', 1, true) ~= nil, true)
+	equal(unitscan.info.find('Greymane Worker'), nil) -- normal mobs stay out, as everywhere
+end)
 test('every mob in the data opens without errors', function()
 	start()
 	for _, data in pairs(unitscan_mobinfo) do
