@@ -268,6 +268,12 @@ test('draining health counts as a heal, reducing healing does not', function()
 		equal(unitscan_spells[id][4], tags)
 	end
 end)
+test('abilities the database misses can be added by hand', function()
+	start()
+	equal(unitscan.info.dangers(unitscan.info.find('Genn Greymane')), 'heal, less healing, fear')
+	SlashCmdList.UNITSCAN('info Genn Greymane')
+	equal(string.find(_G.unitscan_info.body.text_value, 'not in the OctoWoW database', 1, true) ~= nil, true)
+end)
 test('every mob in the data opens without errors', function()
 	start()
 	for _, data in pairs(unitscan_mobinfo) do

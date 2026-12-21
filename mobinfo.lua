@@ -2006,7 +2006,7 @@ unitscan_mobinfo = {
 	[61391] = { "Greymane Cleric", "elite", "Humanoid", 45, 46, 5348, 5348, 489, 581, 1840, 2, 5.2, "", { 6060, 10963 } },
 	[61405] = { "Snarlclaw", "elite", "Humanoid", 47, 47, 9067, 9067, 332, 428, 2291, 3, 3.5, "Shadow 50", { 19983, 8106, 17153 } },
 	[61417] = { "Greymane Justicar", "elite", "Humanoid", 47, 48, 5068, 5068, 337, 418, 2432, 1.6, 3.4, "", { 15265 } },
-	[61418] = { "Genn Greymane", "elite", "Humanoid", 49, 49, 35898, 35898, 404, 502, 3466, 11.1, 3.9, "", { 17620, 21551, 11711 } },
+	[61418] = { "Genn Greymane", "elite", "Humanoid", 49, 49, 35898, 35898, 404, 502, 3466, 11.1, 3.9, "", { 17620, 21551, 11711, -1 } },
 	[61419] = { "Matthias Holtz", "elite", "Humanoid", 44, 44, 13262, 13262, 320, 412, 2812, 5, 3.9, "", { 13608, 8413 } },
 	[61420] = { "Packmaster Ragetooth", "elite", "Humanoid", 44, 44, 13899, 13899, 400, 514, 2011, 5.3, 4.9, "", { 5484, 11660 } },
 	[61421] = { "Judge Sutherland", "elite", "Humanoid", 46, 46, 17944, 17944, 489, 581, 2300, 6.8, 5.2, "", { 6060, 13019, 10945, 8402 } },
@@ -2417,6 +2417,7 @@ unitscan_mobinfo = {
 }
 -- spell id -> name, description, timing, dangers
 unitscan_spells = {
+	[-1] = { "Fear", "Listed on the Turtle WoW wiki (Genn Greymane tactics) and seen in the game; not in the OctoWoW database, so no details.", "", "fear" },
 	[45] = { "War Stomp", "Knocks nearby enemies back.", "", "stun, knockback" },
 	[96] = { "Dismember", "Increases the damage of your next melee swing by 100 and causes the target to bleed", "", "" },
 	[113] = { "Chains of Ice", "Forms icy chains around the enemy, locking the target in place for 15 sec.", "cast 1.5 seconds", "root" },
