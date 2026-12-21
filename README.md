@@ -45,6 +45,8 @@ The screenshots and video show the original alert. New ones will follow.
 - **Mute** a mob for 15 minutes, 1 hour, 8 hours or until you turn it back on. This applies to every mob with that name.
 - **Types** each have their own color, sound and on/off setting: boss, rare-elite, rare, elite, dangerous and your own list.
 - **Mob info** with health, damage, resistances and abilities from the OctoWoW database. It compares the mob with an ordinary one of its level and points out dangerous abilities such as stuns, fears and heals.
+- **Info button** on the target frame (Blizzard's or pfUI's) opens the mob info with one click. The "i" turns red when the mob has a dangerous ability. Red means a known danger; no red does not mean safe. Out of combat, the target frame also glows red twice for such a mob, at most once every 30 seconds per name; you can turn that off.
+- **Minimap button** opens and closes the settings. Drag it along the minimap's edge to move it; you can hide it on the Display tab.
 - **Level limits** for elites and rares, so low-level mobs stay silent. By default, elites more than 10 levels below you are ignored.
 - **Neutral mobs** (for example city leaders of the other faction, target dummies, goblins) stay silent unless they are rare or rare-elite. Mobs on your own list always alert.
 - **Alarm volume** from 10 to 100 % for the addon's own horns. Game sounds always play at full volume.
@@ -52,7 +54,7 @@ The screenshots and video show the original alert. New ones will follow.
 - **Distance and arrow** on each alert show how far the mob is and in which direction. They need Nampower (plus UnitXP and ClassicAPI) and show on real alerts only, not on "Show test alert".
 - **Symbol beside nameplates** marks dangerous mobs. It needs Nampower and nameplates turned on.
 - **Hover sound**: a soft sound when you hover a dangerous mob. It uses the same filters as alerts (type switches, level limit, dungeon rule, mutes), but has no repeat wait. It stays silent in combat and plays at most every 30 seconds per mob. With ClassicAPI it has its own volume.
-- **Modern look** in the style of pfUI, besides the Classic look.
+- **Look** follows your UI: the Modern look in the style of pfUI when pfUI is loaded, the Classic look otherwise. You can also pick either one.
 - **Profiles**: settings per character, shared settings, or a copy from another character.
 
 A mob name can alert again after 90 seconds when another one loads.
@@ -64,6 +66,11 @@ A mob name can alert again after 90 seconds when another one loads.
 - `/unitscan info` shows details about your target, `/unitscan info name` about any listed mob
 - `/unitscan ignored` opens the list of muted mobs
 - `/unitscantarget` targets the most recent find
+
+To check your target with one key, make a macro with this line and put it on your action bar:
+```
+/unitscan info
+```
 
 Hold Ctrl and drag an alert to move it.
 

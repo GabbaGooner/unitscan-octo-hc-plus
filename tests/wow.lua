@@ -16,6 +16,7 @@ LIGHTYELLOW_FONT_COLOR_CODE = ''
 UNKNOWNOBJECT, UKNOWNBEING = 'Unknown', 'Unknown Being'
 UISpecialFrames, SlashCmdList = {}, {}
 function GetTime() return wow.now end
+function GetCursorPosition() return wow.cursor_x or 0, wow.cursor_y or 0 end
 function time() return wow.clock end
 
 -- Frames. Only methods that exist in 1.12 are allowed, so typos fail the tests.
@@ -28,29 +29,32 @@ for name in string.gmatch([[
 	SetTextColor SetJustifyH SetFont SetTexture SetTexCoord SetVertexColor SetBlendMode SetGradientAlpha
 	Disable Enable SetUnit SetCamera ClearModel SetScrollChild UpdateScrollChildRect SetVerticalScroll
 	SetNormalTexture SetPushedTexture SetHighlightTexture SetDisabledTexture SetCheckedTexture SetThumbTexture
-	SetFontString SetFrameLevel]], '%S+') do
+	SetFontString SetFrameLevel SetOwner AddLine]], '%S+') do
 	METHODS[name] = function() end
 end
 local frames = {}
 function METHODS:SetScript(name, handler) self.scripts[name] = handler end
 function METHODS:RegisterEvent(name) self.events[name] = true end
-function METHODS:Show() self.shown = true end
+function METHODS:Show() self.shown = true; self.show_count = (self.show_count or 0) + 1 end
 function METHODS:Hide() self.shown = false end
 function METHODS:IsShown() return self.shown end
 function METHODS:IsVisible() return visible(self) end
 function METHODS:GetParent() return self.parent end
+function METHODS:SetParent(parent) self.parent = parent end
 function METHODS:GetID() return self.id end
 function METHODS:SetID(id) self.id = id end
 function METHODS:SetVertexColor(...) self.color = { ... } end
+function METHODS:SetTexture(texture) self.texture = texture end
 function METHODS:SetText(text) self.text_value = text end
 function METHODS:SetTextColor(...) assert(select('#', ...) >= 3); self.color = { ... } end
 function METHODS:SetUnit(unit) self.unit_value = unit end
-function METHODS:SetPoint(point) assert(type(point) == 'string') end
+function METHODS:SetPoint(point, ...) assert(type(point) == 'string'); self.anchor = { point, ... } end
 function METHODS:SetBackdrop(backdrop) self.backdrop = backdrop end
 function METHODS:SetBackdropBorderColor(...) self.border_color = { ... } end
 function METHODS:GetRegions() end
 function METHODS:GetThumbTexture() return self.thumb end
 function METHODS:GetFrameLevel() return 1 end
+function METHODS:SetFrameLevel(level) self.level = level end
 function METHODS:GetScript(name) return self.scripts[name] end
 function METHODS:GetFont() return [[Fonts\FRIZQT__.TTF]], 12 end
 function METHODS:SetChecked(value) self.checked = value end
@@ -66,8 +70,13 @@ function METHODS:GetHeight()
 end
 function METHODS:SetHeight(height) self.height = height end
 function METHODS:SetWidth(width) self.width = width end
+function METHODS:GetWidth() return self.width or 100 end
+function METHODS:SetAlpha(alpha) self.alpha = alpha end
 function METHODS:SetFrameStrata(strata) self.strata = strata end
+function METHODS:GetFrameStrata() return self.strata or 'MEDIUM' end
 function METHODS:GetLeft() return 10 end
+function METHODS:GetCenter() return 500, 500 end
+function METHODS:GetEffectiveScale() return 1 end
 function METHODS:GetTop() return 20 end
 function METHODS:GetValue() return self.value end
 function METHODS:SetValue(value)
@@ -255,6 +264,7 @@ function UIErrorsFrame_OnEvent() end
 local function set_target(guid)
 	wow.last_target, wow.target = wow.target, guid
 	wow.switches = wow.switches + 1
+	wow.fire('PLAYER_TARGET_CHANGED')
 end
 function TargetUnit(guid) set_target(guid) end
 function ClearTarget() set_target(nil) end
@@ -294,7 +304,7 @@ end
 function wow.start(options)
 	-- The addon files are loaded again on every start, so forget the mods of the last one.
 	for _, name in ipairs { 'GetNampowerVersion', 'GetUnitField', 'GetUnitGUID', 'UnitXP', 'C_PlayerInfo',
-		'GetPlayerFacing', 'C_Sound', 'UnitPosition' } do
+		'GetPlayerFacing', 'C_Sound', 'UnitPosition', 'GetMinimapShape' } do
 		_G[name] = nil
 	end
 	wow.facing, wow.played, wow.mouseover = 0, {}, nil
@@ -330,6 +340,16 @@ function wow.start(options)
 		function GetUnitField(unit, field) return field == 'npcFlags' and get(unit).npc_flags or 0 end
 		function GetUnitGUID(unit) return get(unit) and guid_of(unit) end
 	end
+	-- Blizzard's target frame and the tooltip always exist; pfUI's target frame comes after VARIABLES_LOADED.
+	_G.pfTarget = nil
+	TargetFrame = CreateFrame('Frame', 'TargetFrame', UIParent)
+	TargetFrame:SetFrameStrata('LOW')
+	-- the name bar, colored by reaction; another addon may remove it
+	TargetFrameNameBackground = not options.no_name_bar and TargetFrame:CreateTexture() or nil
+	GameTooltip = object(UIParent)
+	Minimap = CreateFrame('Frame', 'Minimap', UIParent) -- 140 wide, its center at 500, 500
+	Minimap:SetWidth(140)
+	GameTooltip.shown = false
 	UnitscanDB = options.db
 	wow.loaded = options.loaded
 	wow.units.player.level = options.level or 60
@@ -337,6 +357,7 @@ function wow.start(options)
 		if string.find(line, '^[^#].*%.lua') then assert(loadfile(line))() end
 	end
 	wow.fire('VARIABLES_LOADED')
+	if options.pftarget then CreateFrame('Button', 'pfTarget', UIParent):SetFrameStrata('BACKGROUND') end
 	wow.fire('PLAYER_ENTERING_WORLD')
 	wow.run(1)
 end

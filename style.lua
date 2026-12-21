@@ -1,4 +1,5 @@
 -- Looks shared by the alert and the windows: Classic (the game's own) or Modern (flat, like pfUI).
+-- The setting 'auto' picks Modern when pfUI is loaded, Classic otherwise.
 unitscan.style = {}
 local style = unitscan.style
 
@@ -6,14 +7,28 @@ local ADDON = [[Interface\AddOns\unitscan-octo-hc-plus\]]
 style.GLOW = ADDON .. 'UI-Achievement-Alert-Glow'
 local PARCHMENT = ADDON .. 'UI-Achievement-Parchment-Horizontal'
 local ARROW = ADDON .. 'arrow' -- points up
+local DISC = ADDON .. 'disc' -- dark round background
+local RING = [[Interface\Minimap\MiniMap-TrackingBorder]] -- the gold ring of minimap buttons
 
 -- Modern values from pfUI's defaults.
 local WHITE = [[Interface\BUTTONS\WHITE8X8]]
 local FLAT = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1, insets = { left = 0, right = 0, top = 0, bottom = 0 } }
 local BORDER, HOVER = { .2, .2, .2, 1 }, { .6, .6, .6, 1 }
 
+-- The folder names pfUI itself accepts (pfUI-master is GitHub's zip). Not the global pfUI:
+-- pfQuest and pfExtend create a stub of it without pfUI.
+local PFUI_FOLDERS = { 'pfUI', 'pfUI-master', 'pfUI-tbc', 'pfUI-wotlk' }
+
+local function pfui_loaded()
+	for _, folder in ipairs(PFUI_FOLDERS) do
+		if IsAddOnLoaded(folder) then return true end
+	end
+	return false
+end
+
 function style.modern()
-	return unitscan.settings ~= nil and unitscan.settings.look == 'modern'
+	local look = unitscan.settings and unitscan.settings.look
+	return look == 'modern' or look == 'auto' and pfui_loaded()
 end
 
 local function flat(frame, alpha)
@@ -169,6 +184,57 @@ function style.close_button(parent, on_click)
 		button = CreateFrame('Button', nil, parent, 'UIPanelCloseButton')
 	end
 	button:SetScript('OnClick', on_click)
+	return button
+end
+
+-- The gold ring of a minimap button, scaled to a button of this size. The ring texture holds
+-- the ring in its top left part; the proportions are those of LibDBIcon's 31 px buttons.
+-- Returns where the ring's middle is, from the button's top left.
+function style.ring(button, size)
+	local k = size / 31
+	local border = button:CreateTexture(nil, 'OVERLAY')
+	border:SetTexture(RING)
+	border:SetWidth(53 * k)
+	border:SetHeight(53 * k)
+	border:SetPoint('TOPLEFT', 0, 0)
+	local disc = button:CreateTexture(nil, 'BACKGROUND')
+	disc:SetTexture(DISC)
+	disc:SetWidth(20 * k)
+	disc:SetHeight(20 * k)
+	disc:SetPoint('TOPLEFT', 7 * k, -5 * k)
+	return 17 * k, -15 * k
+end
+
+-- A small button with one character, such as the "i" on the target frame: a flat box in
+-- the modern look, a gold ring like the game's minimap buttons in the classic one.
+-- Set button.tooltip for a tooltip; the modern border also lights up under the mouse.
+function style.icon_button(parent, label, size, on_click, name)
+	local button = CreateFrame('Button', name, parent)
+	button:SetWidth(size)
+	button:SetHeight(size)
+	local modern = style.modern()
+	button.label = style.text(button, 'GameFontNormalSmall')
+	if modern then
+		flat(button, .85)
+		button.label:SetPoint('CENTER', 0, 0)
+	else
+		local x, y = style.ring(button, size)
+		button.label:SetPoint('CENTER', button, 'TOPLEFT', x, y)
+	end
+	button.label:SetText(label)
+	button:SetScript('OnClick', on_click)
+	button:SetScript('OnEnter', function()
+		if modern then this:SetBackdropBorderColor(unpack(HOVER)) end
+		if this.tooltip then
+			GameTooltip:SetOwner(this, 'ANCHOR_RIGHT')
+			GameTooltip:SetText(this.tooltip)
+			GameTooltip:Show()
+		end
+	end)
+	button:SetScript('OnLeave', function()
+		if modern then this:SetBackdropBorderColor(unpack(BORDER)) end
+		GameTooltip:Hide()
+	end)
 	return button
 end
 

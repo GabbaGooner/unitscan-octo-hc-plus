@@ -120,6 +120,7 @@ local function scan()
 	PlaySound, UIErrorsFrame_OnEvent = nothing, nothing
 	local now = GetTime()
 	local before = UnitName('target')
+	detection.scanning = true -- the target switches below are not the player's
 	for _, name in ipairs(unitscan.rules.scan_names()) do
 		local key = strupper(name)
 		-- The current target's own name is skipped, or we could land on its twin.
@@ -133,6 +134,7 @@ local function scan()
 			end
 		end
 	end
+	detection.scanning = false
 	PlaySound, UIErrorsFrame_OnEvent = play_sound, show_error
 end
 

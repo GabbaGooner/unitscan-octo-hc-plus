@@ -11,7 +11,7 @@ local window
 local pages = {}
 local refreshers = {} -- update every control from the active settings
 local copy_source
-local built_look -- the look the windows were built with
+local built_look -- whether the windows were built in the modern look
 
 local function refresh()
 	for _, update in ipairs(refreshers) do update() end
@@ -186,9 +186,13 @@ end
 
 local function build_display(page)
 	label(page, 'Look', 12, -8)
-	dropdown(page, 'look', 14, -20, 130,
+	dropdown(page, 'look', 14, -20, 150, -- wide enough for 'Automatic (matches your UI)'
 		function()
-			return { { key = 'classic', label = 'Classic' }, { key = 'modern', label = 'Modern (pfUI style)' } }
+			return {
+				{ key = 'auto', label = 'Automatic (matches your UI)' },
+				{ key = 'classic', label = 'Classic' },
+				{ key = 'modern', label = 'Modern' },
+			}
 		end,
 		function() return unitscan.settings.look end,
 		function(value)
@@ -196,8 +200,8 @@ local function build_display(page)
 			unitscan.alert.refresh()
 			refresh()
 		end)
-	label(page, 'Alert layout', 198, -8)
-	dropdown(page, 'layout', 200, -20, 130,
+	label(page, 'Alert layout', 212, -8)
+	dropdown(page, 'layout', 214, -20, 130,
 		function()
 			return { { key = 'cards', label = 'Cards with portrait' }, { key = 'rows', label = 'Compact rows' } }
 		end,
@@ -221,18 +225,33 @@ local function build_display(page)
 	checkbox(page, 'Symbol beside nameplates (only while nameplates are shown)', 8, -184,
 		function() return unitscan.settings.nameplate end,
 		function(value) unitscan.settings.nameplate = value end, 'nampower')
-	style.button(page, 'Show test alert', 110, unitscan.alert.test):SetPoint('TOPLEFT', 12, -230)
+	checkbox(page, 'Info button on the target frame', 8, -210,
+		function() return unitscan.settings.target_info end,
+		function(value)
+			unitscan.settings.target_info = value
+			unitscan.targetinfo.update()
+		end)
+	checkbox(page, 'Glow on the target frame for dangerous mobs', 8, -236,
+		function() return unitscan.settings.target_glow end,
+		function(value) unitscan.settings.target_glow = value end)
+	checkbox(page, 'Show minimap button', 8, -262,
+		function() return unitscan.settings.minimap_button end,
+		function(value)
+			unitscan.settings.minimap_button = value
+			unitscan.minimap.update()
+		end)
+	style.button(page, 'Show test alert', 110, unitscan.alert.test):SetPoint('TOPLEFT', 12, -308)
 	style.button(page, 'Reset position', 100, function()
 		unitscan.settings.position = nil
 		unitscan.alert.apply_position()
-	end):SetPoint('TOPLEFT', 128, -230)
-	label(page, 'Ctrl-drag to move alerts.', 236, -236)
+	end):SetPoint('TOPLEFT', 128, -308)
+	label(page, 'Ctrl-drag to move alerts.', 236, -314)
 	-- The windows are built once, so a new look reaches them only after a reload.
-	local notice = label(page, 'Windows change after a reload.', 12, -266)
+	local notice = label(page, 'Windows change after a reload.', 12, -344)
 	local reload = style.button(page, 'Reload', 70, function() ReloadUI() end)
-	reload:SetPoint('TOPLEFT', 190, -260)
+	reload:SetPoint('TOPLEFT', 190, -338)
 	tinsert(refreshers, function()
-		if unitscan.settings.look ~= built_look then
+		if style.modern() ~= built_look then
 			notice:Show()
 			reload:Show()
 		else
@@ -318,6 +337,7 @@ local function build_profile(page)
 			unitscan.set_shared(not value)
 			unitscan.alert.apply_position()
 			unitscan.alert.refresh()
+			unitscan.minimap.update()
 			refresh()
 		end)
 	label(page, 'Covers settings, muted mobs and your own list. Turn it off to\nuse one set for all characters that have it turned off.', 36, -36)
@@ -338,6 +358,7 @@ local function build_profile(page)
 		unitscan.print('Settings copied from ' .. copy_source .. '.')
 		unitscan.alert.apply_position()
 		unitscan.alert.refresh()
+		unitscan.minimap.update()
 		refresh()
 	end):SetPoint('TOPLEFT', 290, -83)
 	label(page, 'This replaces your current settings. Only characters that have\nlogged in with this addon are listed.', 12, -120)
@@ -352,7 +373,7 @@ local function select_tab(index)
 end
 
 local function create()
-	built_look = unitscan.settings.look
+	built_look = style.modern()
 	window = CreateFrame('Frame', 'unitscan_settings', UIParent)
 	window:Hide()
 	window:SetWidth(WIDTH)
@@ -394,6 +415,15 @@ local function create()
 	build_display(pages[3])
 	build_muted(pages[4])
 	build_profile(pages[5])
+end
+
+-- For the minimap button: opens the first tab, or closes the window when it is open.
+function menu.toggle()
+	if window and window:IsShown() then
+		window:Hide()
+	else
+		menu.open('Alerts')
+	end
 end
 
 function menu.open(name)
