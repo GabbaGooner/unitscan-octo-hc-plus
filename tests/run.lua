@@ -243,7 +243,7 @@ test('each danger is listed once', function()
 end)
 test('the data tags heals, polymorphs, triggered stuns, poisons and disarms', function()
 	start()
-	for id, tags in pairs { [1026] = 'heal', [851] = 'polymorph', [8716] = 'stun', [3358] = 'poison', [6713] = 'disarm',
+	for id, tags in pairs { [1026] = 'heal', [851] = 'polymorph', [8716] = 'stun', [3358] = 'heal, poison', [6713] = 'disarm',
 		[20989] = 'sleep', [17820] = 'less healing', [15744] = '' } do
 		equal(unitscan_spells[id][4], tags)
 	end
@@ -261,6 +261,12 @@ test('the Gilneas City dungeon has mob info, though no zone page lists it', func
 	local genn = unitscan.info.find('Genn Greymane'); equal(genn[5], 49); equal(genn[2], 'elite')
 	equal(string.find(unitscan.info.dangers(unitscan.info.find('Packmaster Ragetooth')), 'fear', 1, true) ~= nil, true)
 	equal(unitscan.info.find('Greymane Worker'), nil) -- normal mobs stay out, as everywhere
+end)
+test('draining health counts as a heal, reducing healing does not', function()
+	start()
+	for id, tags in pairs { [21551] = 'less healing', [17620] = 'heal', [7651] = 'heal', [10963] = 'heal', [6789] = 'fear, heal' } do
+		equal(unitscan_spells[id][4], tags)
+	end
 end)
 test('every mob in the data opens without errors', function()
 	start()

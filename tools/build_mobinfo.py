@@ -27,10 +27,12 @@ EXTRA_NPCS = [61227, 61263, 61264, 61364, 61365, 61388, 61389, 61390, 61391, 613
               61420, 61421, 61422, 61423, 61424, 61425, 61426, 61604, 61605]
 CLASSES = {"Normal": 0, "Elite": 1, "Rare Elite": 2, "Boss": 3, "Rare": 4}  # as the zone pages number them
 
+# A heal, a heal over time, or draining health to the caster (Drain Life, Death Coil, Blood Leech).
+HEAL_EFFECT = r"\((9|10|67)\) |Aura #(8|53):"
 # Effects worth a warning: (tag, pattern in the list of spell effects).
 DANGERS = [
     ("stun", r"Aura #12:"), ("fear", r"Aura #7:"), ("silence", r"Aura #27:"), ("charm", r"Aura #(6|2|177):"),
-    ("disorient", r"Aura #5:"), ("root", r"Aura #26:"), ("heal", r"\((10|67)\) |Aura #8:"),
+    ("disorient", r"Aura #5:"), ("root", r"Aura #26:"), ("heal", HEAL_EFFECT),
     ("less healing", r"Aura #118:"), ("interrupt", r"\(68\) "), ("drains mana", r"\((8|62)\) |Aura #64:"),
     ("knockback", r"\(98\) "), ("summon", r"\((28|41|42|56|73|74|87|88|89|90|93|97|112)\) Summon"),
     ("polymorph", r"Aura #(56|60):"), ("disarm", r"Aura #67:"),
@@ -141,6 +143,9 @@ def parse_spell(page):
     if mechanic and mechanic[1] in MECHANICS:
         found.add(MECHANICS[mechanic[1]])
     found |= {tag for tag, pattern in WORDS if re.search(pattern, description, re.I)}
+    # "Reduces the effectiveness of healing" (Mortal Strike) is no heal, unless an effect heals too.
+    if "less healing" in found and not re.search(HEAL_EFFECT, effects):
+        found.discard("heal")
     if "Dispel type Poison" in details:
         found.add("poison")
     if "sleep" in found:
